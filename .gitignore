@@ -1,0 +1,18 @@
+# 构建产物
+build/
+out/
+app/build/
+app/out/
+app/unsigned.apk
+app/signed.apk
+*.class
+
+# 签名材料：绝不入库
+*.jks
+*.keystore
+*.p12
+*.pk8
+
+# 系统垃圾
+.DS_Store
+Thumbs.db
