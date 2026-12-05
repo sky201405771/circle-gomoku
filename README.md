@@ -2,6 +2,8 @@
 
 一个为**圆形表盘**和手机 / 平板同时设计的六子棋（五子棋棋盘 15×15，先连六子者胜）。
 
+> **在线下载页**：<https://sky201405771.github.io/circle-gomoku/> — 全部 33 个历史版本，APK / 源码 / 说明一处下载。
+
 整个 App 是**纯 Java 手写 Canvas UI**：没有 XML 布局，不依赖 AndroidX，也不用 Gradle。
 所有按钮、列表、卡片、图标、动画都是 `onDraw` 里画出来的，打包靠 `javac + d8 + aapt2` 手工完成。
 
