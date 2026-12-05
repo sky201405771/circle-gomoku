@@ -16,3 +16,7 @@ app/signed.apk
 # 系统垃圾
 .DS_Store
 Thumbs.db
+
+# apksigner 产物
+*.idsig
+*.apk.idsig
