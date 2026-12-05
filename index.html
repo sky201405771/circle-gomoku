@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>棋弈 · 下载</title>
+<style>
+  :root {
+    --fg: #1b1430;
+    --muted: #6b6478;
+    --faint: #9e97ab;
+    --line: #efeaf4;
+    --bg: #fffdfb;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    color: var(--fg);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    background:
+      radial-gradient(900px 460px at 8% -10%, #ffd5bd 0%, rgba(255,213,189,0) 62%),
+      radial-gradient(820px 440px at 92% -6%, #dcccff 0%, rgba(220,204,255,0) 60%),
+      radial-gradient(700px 380px at 50% 108%, #ffd4e8 0%, rgba(255,212,232,0) 66%),
+      var(--bg);
+    background-attachment: fixed;
+  }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 56px 24px 90px; }
+
+  header { padding-bottom: 26px; }
+  h1 {
+    margin: 0 0 10px; font-size: 36px; font-weight: 800; letter-spacing: -1.2px;
+    background: linear-gradient(100deg, #6d28d9 0%, #db2777 52%, #f97316 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .tag { margin: 0 0 26px; color: var(--muted); font-size: 14px; }
+
+  .latest {
+    position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 20px 22px; border-radius: 18px;
+    background: linear-gradient(112deg, #4c1d95 0%, #9d174d 56%, #c2410c 100%);
+    box-shadow: 0 20px 44px -22px rgba(109,40,217,.62);
+  }
+  .latest::after {
+    content: ""; position: absolute; inset: auto -60px -110px auto;
+    width: 260px; height: 260px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.28), rgba(255,255,255,0) 68%);
+    pointer-events: none;
+  }
+  .l { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; position: relative; z-index: 1; }
+  .badge {
+    font-size: 11px; padding: 3px 8px; border-radius: 99px;
+    background: rgba(255,255,255,.18); color: #fff;
+    border: 1px solid rgba(255,255,255,.34);
+    letter-spacing: .4px; position: relative; top: -1px; backdrop-filter: blur(2px);
+  }
+  .latest strong { font-size: 22px; font-weight: 750; color: #fff; font-variant-numeric: tabular-nums; letter-spacing: -.3px; }
+  .meta { color: rgba(255,255,255,.72); font-size: 13px; font-variant-numeric: tabular-nums; }
+
+  .btn {
+    position: relative; z-index: 1;
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 42px; padding: 0 22px; border-radius: 11px;
+    background: #fff; color: #4c1d95; text-decoration: none;
+    font-size: 14.5px; font-weight: 650; white-space: nowrap;
+    box-shadow: 0 8px 20px -10px rgba(0,0,0,.45); transition: transform .15s, box-shadow .15s;
+  }
+  .btn:hover { transform: translateY(-1px); box-shadow: 0 12px 26px -10px rgba(0,0,0,.5); }
+
+  .hint {
+    display: inline-block; margin: 14px 0 0; padding: 6px 12px; border-radius: 99px;
+    background: #fff5e8; border: 1px solid #ffe1c0; color: #9a5a15; font-size: 12.5px;
+  }
+
+  .grp { margin-top: 40px; }
+  h2 { display: flex; align-items: center; margin: 0 0 14px; }
+  h2::after {
+    content: ""; flex: 1; height: 1px; margin-left: 12px;
+    background: linear-gradient(90deg, rgba(var(--crgb), .3), rgba(var(--crgb), 0));
+  }
+  h2 b {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 4px 11px; border-radius: 99px;
+    font-size: 13.5px; font-weight: 800; letter-spacing: .2px;
+    color: var(--c);
+    background: rgba(var(--crgb), .1);
+    border: 1px solid rgba(var(--crgb), .2);
+  }
+  h2 b::before {
+    content: ""; width: 7px; height: 7px; border-radius: 99px;
+    background: var(--c); box-shadow: 0 0 0 3px rgba(var(--crgb), .16);
+  }
+  .count { margin-left: 10px; font-weight: 500; color: var(--faint); font-size: 12px; }
+
+  .list { list-style: none; margin: 0; padding: 0; }
+
+  .item {
+    display: grid;
+    grid-template-columns: auto auto auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 14px;
+    min-width: 0;
+    margin-bottom: 9px;
+    padding: 14px 16px 13px;
+    background:
+      linear-gradient(100deg, rgba(var(--crgb), .07), rgba(var(--crgb), 0) 48%),
+      #fff;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--c);
+    border-radius: 13px;
+    box-shadow: 0 1px 2px rgba(30,10,60,.035);
+    transition: transform .16s, box-shadow .16s, border-color .16s;
+  }
+  .item:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 12px 26px -16px rgba(var(--crgb), .55);
+    border-color: rgba(var(--crgb), .26);
+    border-left-color: var(--c);
+  }
+
+  .ver { grid-area: 1 / 1; font-size: 15px; font-weight: 750; color: var(--c); font-variant-numeric: tabular-nums; letter-spacing: -.1px; }
+  .date { grid-area: 1 / 2; color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .size { grid-area: 1 / 3; color: var(--faint); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .acts { grid-area: 1 / 4; justify-self: end; display: flex; align-items: center; gap: 14px; }
+  .note {
+    grid-area: 2 / 1 / 3 / 5;
+    min-width: 0;
+    margin: 3px 0 0;
+    color: var(--muted); font-size: 13px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+
+  .ghost {
+    color: var(--faint); font-size: 13px; text-decoration: none; transition: color .15s;
+  }
+  .ghost:hover { color: var(--c); }
+  .dl {
+    display: inline-flex; align-items: center; height: 31px; padding: 0 15px;
+    border: 1px solid rgba(var(--crgb), .3); border-radius: 8px;
+    background: rgba(var(--crgb), .06);
+    color: var(--c); font-size: 13px; font-weight: 600; text-decoration: none;
+    transition: all .15s; white-space: nowrap;
+  }
+  .dl:hover {
+    background: var(--c); border-color: var(--c); color: #fff;
+    box-shadow: 0 8px 18px -9px rgba(var(--crgb), .85);
+  }
+
+  footer {
+    margin-top: 52px; padding-top: 22px;
+    color: var(--faint); font-size: 12.5px;
+    background: linear-gradient(90deg, rgba(124,58,237,.5), rgba(219,39,119,.5), rgba(249,115,22,.5)) top left / 100% 1px no-repeat;
+  }
+  footer a { color: var(--muted); text-decoration: none; }
+  footer a:hover { color: #db2777; text-decoration: underline; }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 38px 16px 70px; }
+    h1 { font-size: 30px; }
+    .tag { margin-bottom: 20px; }
+    .latest { flex-direction: column; align-items: stretch; gap: 14px; padding: 18px; }
+    .latest .btn { width: 100%; }
+    .item { grid-template-columns: auto auto minmax(0, 1fr); row-gap: 0; padding: 13px 14px; }
+    .acts { grid-area: 3 / 1 / 4 / 4; justify-self: end; margin-top: 10px; gap: 16px; }
+    .note { grid-area: 2 / 1 / 3 / 4; }
+    .date, .size { font-size: 12.5px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>棋弈</h1>
+    <p class="tag">纯 Java 手绘 UI 的六子棋 · 同一安装包适配圆形表盘、手表与手机</p>
+
+    <div class="latest">
+      <div class="l">
+        <span class="badge">最新</span>
+        <strong>v7.9.2</strong>
+        <span class="meta">2026-12-04 · 349 KB</span>
+      </div>
+      <a class="btn" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v7.9.2-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载 APK</a>
+    </div>
+    <p class="hint">安装前需在系统设置里允许「未知来源」的应用安装 · 已装旧版可直接覆盖升级</p>
+  </header>
+
+  <main>
+  <section class="grp" style="--c:#7c3aed;--crgb:124,58,237">
+    <h2><b>7.x</b><span class="count">7 个版本</span></h2>
+    <ul class="list">
+      <li class="item">
+        <span class="ver">v7.9.2</span>
+        <span class="date">2026-12-04</span>
+        <span class="size">349 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v7.9.2-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v7.9.2-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v7.9.2-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">不是渲染丢帧，是上一版为了&quot;不出现半张卡片&quot;加的一段收底逻辑：</p>
+      </li>
+      <li class="item">
+        <span class="ver">v7.5</span>
+        <span class="date">2026-11-22</span>
+        <span class="size">313 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v7.5-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v7.5-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v7.5-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">毛玻璃只是「背景糊一层 + 半透明压色」。真的液态玻璃是一块有厚度的透明介质，光穿过它会发生好几件事。这一版逐条做出来了：</p>
+      </li>
+      <li class="item">
+        <span class="ver">v7.4</span>
+        <span class="date">2026-11-22</span>
+        <span class="size">309 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v7.4-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v7.4-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v7.4-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">把「打不进」拆开看，其实叠了三个原因，每个单独都能毁掉手感。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v7.3</span>
+        <span class="date">2026-11-21</span>
+        <span class="size">253 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v7.3-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v7.3-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v7.3-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">主菜单新增入口，进入后是一张 2:1 的六袋台面：四角各一个袋，上下边中点各一个，母球加 6 颗彩球摆成三角。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v7.2</span>
+        <span class="date">2026-11-21</span>
+        <span class="size">233 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v7.2-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v7.2-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v7.2-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">把 res/mipmap- 下的五档图标全部换回最早那一版——黑盘、金色圆环、木色网格、黑白各一子。这一版从最早的 1.x 一直用到 v5.6，v5.8 起换成了黄底木盘。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v7.1</span>
+        <span class="date">2026-11-21</span>
+        <span class="size">221 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v7.1-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v7.1-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v7.1-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">以前进度条只是个指示器——画在那儿，按它没反应，想滚只能拖列表。小屏上更难受：视觉宽度只有 3.5dp，就算做了响应也基本点不中。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v7.0</span>
+        <span class="date">2026-11-21</span>
+        <span class="size">221 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v7.0-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v7.0-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v7.0-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">上一版的手势是步进连发：手腕只要歪过死区，光标就按固定节拍一格一格往前走，走到棋盘边上为止。问题在于「指针位置」和「手」没有对应关系——你没法用手势表达「我要它停在第 3 格」，只能靠回正手腕来刹车，而手腕几乎不可能完全持平。于是就成了你说的：往哪边偏，就一直往那边跑。</p>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" style="--c:#2563eb;--crgb:37,99,235">
+    <h2><b>6.x</b><span class="count">9 个版本</span></h2>
+    <ul class="list">
+      <li class="item">
+        <span class="ver">v6.9</span>
+        <span class="date">2026-11-21</span>
+        <span class="size">221 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v6.9-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v6.9-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v6.9-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">v6.8 的转场是上下方向：新页从屏幕下方推上来、旧页缩小后退。现在改成左右方向：</p>
+      </li>
+      <li class="item">
+        <span class="ver">v6.8</span>
+        <span class="date">2026-11-21</span>
+        <span class="size">221 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v6.8-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v6.8-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v6.8-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">以前点开一页是「啪」地直接换掉，看不出层级关系。现在切换时两页同时在场：</p>
+      </li>
+      <li class="item">
+        <span class="ver">v6.7</span>
+        <span class="date">2026-11-21</span>
+        <span class="size">217 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v6.7-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v6.7-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v6.7-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">在任意带返回键的页面上，从左半屏起手向右滑即可返回上一层，不用再去找左上角那个小箭头。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v6.6</span>
+        <span class="date">2026-11-21</span>
+        <span class="size">217 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v6.6-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v6.6-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v6.6-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">开启「毛玻璃卡片」后：</p>
+      </li>
+      <li class="item">
+        <span class="ver">v6.5</span>
+        <span class="date">2026-11-21</span>
+        <span class="size">217 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v6.5-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v6.5-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v6.5-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">旧实现里，卡片背景是模糊样本上盖了 65% 不透明的深色压色。压色几乎完全遮住了模糊纹理，肉眼看到的还是一块纯色——开关当然像没反应。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v6.4</span>
+        <span class="date">2026-11-07</span>
+        <span class="size">217 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v6.4-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v6.4-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v6.4-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">在棋盘上任意位置放两根手指：</p>
+      </li>
+      <li class="item">
+        <span class="ver">v6.3</span>
+        <span class="date">2026-11-07</span>
+        <span class="size">217 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v6.3-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v6.3-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v6.3-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">以前只有主菜单和设置有背景，进了别的页面就变回黑底，观感割裂。现在除了下棋（棋盘、围棋、象棋）以外的所有界面都同步主界面背景：</p>
+      </li>
+      <li class="item">
+        <span class="ver">v6.2</span>
+        <span class="date">2026-11-07</span>
+        <span class="size">205 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v6.2-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v6.2-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v6.2-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">v6.1 在不支持时提示「此设备没有陀螺仪」，这句话是错的，也是这次要改的根源。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v6.1</span>
+        <span class="date">2026-11-07</span>
+        <span class="size">201 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v6.1-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v6.1-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v6.1-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">Apple Watch 的手势也是同一套思路（靠加速度计 + 陀螺仪推断），不是真的读手指。区别是苹果调了很多年阈值。</p>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" style="--c:#0891b2;--crgb:8,145,178">
+    <h2><b>5.x</b><span class="count">11 个版本</span></h2>
+    <ul class="list">
+      <li class="item">
+        <span class="ver">v5.9.1</span>
+        <span class="date">2026-11-07</span>
+        <span class="size">193 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.9.1-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.9.1-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.9.1-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">你手机上现在装的是 6.0（versionCode 60）。Android 不允许 versionCode 往小装，直接给 5.9（59）会报 INSTALL_FAILED_VERSION_DOWNGRADE，装不上。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.9</span>
+        <span class="date">2026-11-07</span>
+        <span class="size">193 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.9-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.9-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.9-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">Store.init 从来没被调用过。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.8</span>
+        <span class="date">2026-11-07</span>
+        <span class="size">193 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.8-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.8-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.8-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">上一版是素米白，安静但不够跳。这一版：</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.7</span>
+        <span class="date">2026-11-07</span>
+        <span class="size">213 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.7-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.7-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.7-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">图标内容在圆内留了 21% 的边距，即使系统按圆形安全区再裁一轮（Wear 应用列表会），棋盘也不会被切到。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.6</span>
+        <span class="date">2026-11-07</span>
+        <span class="size">149 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.6-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.6-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.6-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">复制的就是纯数字 1129603220，粘贴到手机上的 QQ 搜索框能直接搜到群。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.5</span>
+        <span class="date">2026-11-01</span>
+        <span class="size">149 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.5-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.5-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.5-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">之前那行字是直接压在首页底部的：圆屏上它正好贴着弧边，列表一滚动它也不动，像屏幕上的浮尘；在小屏上还和最后一个条目挤在一起。现在首页只有标题、版本号和列表，干净了。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.4</span>
+        <span class="date">2026-11-01</span>
+        <span class="size">149 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.4-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.4-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.4-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">你视频里的首页写着「版本 5.0（50）」，其实那是我的 bug——首页副标题的版本号从 v5.0 起就是硬编码的，后面每一版都忘了改。你装的一直是最新的包，只是它一直在骗你。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.3</span>
+        <span class="date">2026-11-01</span>
+        <span class="size">149 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.3-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.3-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.3-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">不是手机/手表性能不行，是绘制路径每帧都在做「本可以不做」的重活：</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.2</span>
+        <span class="date">2026-10-31</span>
+        <span class="size">149 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.2-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.2-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.2-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">之前的实现只监听了一种事件：MotionEvent.ACTION_SCROLL 里的 AXIS_SCROLL——这是 Wear OS 设备旋转表冠时发出的信号。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.1</span>
+        <span class="date">2026-10-31</span>
+        <span class="size">145 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.1-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.1-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.1-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">三条需求全部落地：返回键挪到屏幕最下方、字体大小与粗细可调、界面整体大小可调。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v5.0</span>
+        <span class="date">2026-10-31</span>
+        <span class="size">141 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v5.0-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/raw/main/sources/%E6%A3%8B%E5%BC%88-v5.0-%E6%BA%90%E7%A0%81.zip" target="_blank" rel="noopener">源码</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v5.0-%E5%8E%9F%E7%94%9F%E7%89%88.apk">下载</a></div>
+        <p class="note">原生版（Java + Canvas，无 WebView）。这一版围绕&quot;手表上好用&quot;重做了一轮交互与外观。</p>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" style="--c:#ea580c;--crgb:234,88,12">
+    <h2><b>3.x</b><span class="count">2 个版本</span></h2>
+    <ul class="list">
+      <li class="item">
+        <span class="ver">v3.1</span>
+        <span class="date">2026-10-24</span>
+        <span class="size">121 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v3.1-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v3.1.apk">下载</a></div>
+        <p class="note">在 v3.0 基础上做两件事：托管从独立模式改为内置开关，2048 补上 AI。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v3.0</span>
+        <span class="date">2026-10-24</span>
+        <span class="size">121 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v3.0-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v3.0.apk">下载</a></div>
+        <p class="note">在 v2.0 的基础上加了代打、2048、人生重开、实时胜率、段位、滚动条改造。安装包 121 KB，前端 262 KB / 4,013 行。</p>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" style="--c:#db2777;--crgb:219,39,119">
+    <h2><b>2.x</b><span class="count">2 个版本</span></h2>
+    <ul class="list">
+      <li class="item">
+        <span class="ver">v2.1</span>
+        <span class="date">2026-10-24</span>
+        <span class="size">109 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v2.1-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v2.1.apk">下载</a></div>
+        <p class="note">一个 APK，三套布局。同一个安装包可以装到手表、手机、平板，启动时按视口自动切换界面尺度与对局布局。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v2.0</span>
+        <span class="date">2026-10-18</span>
+        <span class="size">109 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v2.0-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v2.0.apk">下载</a></div>
+        <p class="note">基于原版 1.6.1 的增强版。APK 包名 com.circle.gomoku 保持不变，前端从 2,901 行扩到约 3,400 行。</p>
+      </li>
+    </ul>
+  </section>
+  <section class="grp" style="--c:#16a34a;--crgb:22,163,74">
+    <h2><b>1.x</b><span class="count">2 个版本</span></h2>
+    <ul class="list">
+      <li class="item">
+        <span class="ver">v1.8</span>
+        <span class="date">2026-10-24</span>
+        <span class="size">125 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v1.8-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v1.8.apk">下载</a></div>
+        <p class="note">撤掉自动屏幕适配，改成五根手动校准滑轨（两轴位移 + 三轴缩放）。前端 4,392 行 / 280 KB，APK 125 KB。</p>
+      </li>
+      <li class="item">
+        <span class="ver">v1.7beta3</span>
+        <span class="date">2026-10-24</span>
+        <span class="size">125 KB</span>
+        <div class="acts"><a class="ghost" href="https://github.com/sky201405771/circle-gomoku/blob/main/notes/%E6%A3%8B%E5%BC%88-v1.7beta3-%E6%9B%B4%E6%96%B0%E8%AF%B4%E6%98%8E.md" target="_blank" rel="noopener">说明</a><a class="dl" href="https://github.com/sky201405771/circle-gomoku/raw/main/apk/%E6%A3%8B%E5%BC%88-v1.7beta3.apk">下载</a></div>
+        <p class="note">APK 125 KB，前端 4,356 行 / 278 KB。版本号仍是 1.7beta3。</p>
+      </li>
+    </ul>
+  </section>
+  </main>
+
+  <footer>
+    共 33 个版本 · <a href="https://github.com/sky201405771/circle-gomoku">GitHub 仓库</a> · <a href="https://github.com/sky201405771/circle-gomoku/releases">Releases</a>
+  </footer>
+</div>
+</body>
+</html>
