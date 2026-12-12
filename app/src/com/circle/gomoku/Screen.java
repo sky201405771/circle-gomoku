@@ -31,8 +31,17 @@ public abstract class Screen {
     protected Btn sliderDrag = null;
     /** 上次表冠事件时间。初值取一个很远的过去，否则刚开机（uptime < 280ms）会被误判成"正在滚"。 */
     private long crownAt = -1000000L;
-    private float lastMoveY = 0;
+    /** 按下点（不会被拖动过程改写），用来判断"这是点击还是滑动"。 */
+    private float downY0 = 0;
     private long lastMoveT = 0;
+    /**
+     * 当前这次触摸事件的时间戳。由 RootView 在派发前写入，批次里的历史点各写自己的时间。
+     * 0 表示未知（直接调用 onTouch 的单测），回落到 uptimeMillis。
+     *
+     * <p>必须用事件时间而不是"处理时间"：一批 MOVE 里常带十几个历史点，它们在同一个
+     * 毫秒内被连续派发，用 uptimeMillis 算出来的间隔永远是 0，速度会被放大几十倍。</p>
+     */
+    public long evTime = 0;
 
     protected float contentW, contentX, listTop;
 
@@ -870,11 +879,12 @@ public abstract class Screen {
 
     /** 统一触摸处理：返回键、滑轨、按下高亮、拖动滚动、抬起触发。 */
     public boolean onTouch(int action, float x, float y) {
+        long now = evTime > 0 ? evTime : android.os.SystemClock.uptimeMillis();
         if (action == 0) { // down
             downX = x;
             downY = y;
-            lastMoveY = y;
-            lastMoveT = android.os.SystemClock.uptimeMillis();
+            downY0 = y;
+            lastMoveT = now;
             moved = false;
             dragging = false;
             velocity = 0;
@@ -913,23 +923,52 @@ public abstract class Screen {
                 setSlider(sliderDrag, x);
                 return true;
             }
-            float dx = x - downX, dy = y - downY;
-            if (!moved && Math.abs(dy) > dp(5) && Math.abs(dy) > Math.abs(dx)) {
+            float totX = x - downX, totY = y - downY0;
+            // moved 只管"这次手势还算不算点击"：任何方向超过 5dp 就不算。
+            // 以前只在纵向占优时才置位，于是横着划一大段再抬手，卡片照样被点开。
+            if (!moved && (Math.abs(totY) > dp(5) || Math.abs(totX) > dp(5))) {
                 moved = true;
-                dragging = maxScroll > 0;
                 if (pressed != null) pressed.confirm = false;
             }
+            // 滚动只在纵向为主时启动；阈值用累计位移，斜着起手也能滑起来。
+            // 系数取 0.7 而不是 1.0：和竖直方向差 35° 以内都算"想上下滑"。
+            if (!dragging && maxScroll > 0
+                    && Math.abs(totY) > dp(5)
+                    && Math.abs(totY) > Math.abs(totX) * 0.7f) {
+                dragging = true;
+                // 从判定成立这一帧开始测速：手指可能先按了半秒才动，
+                // 拿按下时刻当基准会把第一段速度除成 0。
+                lastMoveT = now;
+                downY = y;
+            }
             if (dragging) {
-                long now = android.os.SystemClock.uptimeMillis();
                 float d = y - downY;
+                // 单帧跳了三分之一个屏：只可能是第二根手指抬起后坐标系从这根手指
+                // 换到了另一根（POINTER_UP 后 pointer 0 会突变）。当重新锚定处理，
+                // 否则列表会瞬间弹出去一大截，还带着一个离谱的速度。
+                if (Math.abs(d) > H() * 0.34f) {
+                    downY = y;
+                    lastMoveT = now;
+                    velocity = 0;
+                    return true;
+                }
                 scrollY -= d;
                 downY = y;
                 if (scrollY < 0) scrollY = 0;
                 if (scrollY > maxScroll) scrollY = maxScroll;
-                float dt = Math.max(1f, now - lastMoveT);
-                velocity = -(d / dt) * 16f;
-                lastMoveT = now;
-                if (Math.abs(velocity) > 90f) velocity = velocity > 0 ? 90f : -90f;
+                if (Math.abs(d) >= 0.5f) {
+                    // dt 夹在 4~48ms：历史点间隔可能只有 2ms，除下去速度会炸；
+                    // 卡顿时又不能让速度一帧跌落太多。
+                    float dt = Math.max(4f, Math.min(48f, now - lastMoveT));
+                    velocity = -(d / dt) * 16f;
+                    lastMoveT = now;
+                    if (Math.abs(velocity) > 90f) velocity = velocity > 0 ? 90f : -90f;
+                } else {
+                    // 手指停住但系统还在发同一坐标的 MOVE：速度跟着时间衰减，
+                    // 而不是停在最后一次"有位移"的值上。
+                    long idle = now - lastMoveT;
+                    if (idle > 40) velocity *= 0.5f;
+                }
                 scrollAlpha = 255;
             }
             return true;
@@ -956,7 +995,13 @@ public abstract class Screen {
                 invalidate();
                 return true;
             }
-            if (!moved && pressed != null && pressed.rect.contains(x, y) && pressed.enabled) {
+            // 不可滚动的页面上，横竖挪几像素很常见（手抖），不该因此吞掉点击；
+            // 可滚动的页面上只要进过拖动状态就一律不算点击。
+            boolean tiny = Math.abs(x - downX) < dp(10)
+                    && Math.abs(y - downY0) < dp(10);
+            boolean tap = pressed != null && pressed.enabled && pressed.rect.contains(x, y)
+                    && (!moved || (maxScroll <= 0.5f && tiny));
+            if (tap) {
                 Btn b = pressed;
                 pressed = null;
                 if (b.action != null) b.action.run();
@@ -966,6 +1011,9 @@ public abstract class Screen {
             // 抬手必须复位：否则 update() 里 "!dragging" 永远为假，惯性滚动不会启动，
             // 列表就会变成"手指一松立刻停住"。
             dragging = false;
+            // 停手超过 80ms 才抬手：说明是"按住不动然后松开"，不该再甩出去。
+            // 这条判断以前没有，导致停住半秒松手列表还会飘一段。
+            if (now - lastMoveT > 80) velocity = 0;
             // 不吸附、不归位：松手就是松手，速度交给惯性自己衰减。
             if (Math.abs(velocity) < 0.35f) velocity = 0;
             return true;

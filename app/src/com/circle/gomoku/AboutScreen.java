@@ -180,7 +180,7 @@ public class AboutScreen extends Screen {
             dY = lastY = y;
             downX = x;
             downY = y;
-            lastT = android.os.SystemClock.uptimeMillis();
+            lastT = evTime > 0 ? evTime : android.os.SystemClock.uptimeMillis();
             moved2 = false;
             velocity = 0;
             dragging = false;
@@ -202,19 +202,31 @@ public class AboutScreen extends Screen {
                 invalidate();
             }
             float d = y - lastY;
-            if (!moved2 && Math.abs(y - dY) > dp(5)) {
+            // 横着划一大段再抬手，也不能算成"点到了二维码"
+            if (!moved2 && (Math.abs(y - dY) > dp(5) || Math.abs(x - downX) > dp(5))) {
                 moved2 = true;
-                dragging = true;
+                dragging = maxScroll > 0;
             }
             if (dragging) {
-                long now = android.os.SystemClock.uptimeMillis();
+                long now = evTime > 0 ? evTime : android.os.SystemClock.uptimeMillis();
+                // 单帧跳三分之一个屏：换手指导致的坐标突变，重新锚定
+                if (Math.abs(d) > H() * 0.34f) {
+                    lastY = y;
+                    lastT = now;
+                    velocity = 0;
+                    return true;
+                }
                 scrollY -= d;
                 if (scrollY < 0) scrollY = 0;
                 if (scrollY > maxScroll) scrollY = maxScroll;
-                float dt = Math.max(1f, now - lastT);
-                velocity = -(d / dt) * 16f;
-                if (Math.abs(velocity) > 90f) velocity = velocity > 0 ? 90f : -90f;
-                lastT = now;
+                if (Math.abs(d) >= 0.5f) {
+                    float dt = Math.max(4f, Math.min(48f, now - lastT));
+                    velocity = -(d / dt) * 16f;
+                    if (Math.abs(velocity) > 90f) velocity = velocity > 0 ? 90f : -90f;
+                    lastT = now;
+                } else if (now - lastT > 40) {
+                    velocity *= 0.5f;
+                }
                 scrollAlpha = 255;
             }
             lastY = y;
@@ -243,6 +255,9 @@ public class AboutScreen extends Screen {
                 tapQr();
             }
             dragging = false;
+            // 停手超过 80ms 才抬手：按住不动然后松开，不该再飘一段
+            long upT = evTime > 0 ? evTime : android.os.SystemClock.uptimeMillis();
+            if (upT - lastT > 80) velocity = 0;
             if (Math.abs(velocity) < 0.8f) velocity = 0;
             return true;
         }

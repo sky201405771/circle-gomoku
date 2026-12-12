@@ -735,6 +735,23 @@ public class RootView extends View {
         return (float) Math.sqrt(dx * dx + dy * dy);
     }
 
+    /**
+     * 派发一次触摸，并把事件时间一起交给页面。
+     *
+     * <p>用字段而不是方法参数，是为了不动 {@code Screen.onTouch(int,float,float)}
+     * 这个被子类大量覆写的签名——改成四参数会让所有覆写失效。</p>
+     */
+    private void sendTouch(int action, float x, float y, long time) {
+        Screen s = current;
+        if (s == null) return;
+        s.evTime = time;
+        try {
+            s.onTouch(action, x, y);
+        } finally {
+            s.evTime = 0;
+        }
+    }
+
     @Override
     public boolean onTouchEvent(MotionEvent e) {
         // 黑屏时整屏都不接受操作，只认「抬手」这一下用来唤醒
@@ -764,7 +781,7 @@ public class RootView extends View {
                 swipeY0 = y;
                 swipeArmed = true;
                 swipeWait = false;
-                current.onTouch(0, x, y);
+                sendTouch(0, x, y, e.getEventTime());
                 break;
             case MotionEvent.ACTION_POINTER_DOWN:
                 // 第二根手指落下：进入捏合，同时掐掉单指的按下态/长按计时
@@ -796,18 +813,21 @@ public class RootView extends View {
                         // 已经拉开多少（按屏宽折算），转场就从那个位移接着走，像被手指带出来的
                         swipeLead = Math.min(0.45f,
                                 (sdx - 52f * density) / Math.max(1f, w * 0.55f));
-                        current.onTouch(3, x, y);  // 先取消按下态/滚动，再退栈
+                        sendTouch(3, x, y, e.getEventTime());  // 先取消按下态/滚动，再退栈
                         current.onSwipeBack();
                         if (!transitioning()) swipeLead = 0f;   // 没退栈（比如弹确认框）
                         break;
                     }
                 }
-                // 历史点也送进去，低采样率下手感更连贯
+                // 历史点也送进去，低采样率下手感更连贯。
+                // 每个历史点必须带自己的时间戳：它们在同一毫秒内被连续派发，
+                // 若让被调方去读 uptimeMillis，算出来的间隔恒为 0，速度直接乘 16 倍。
                 int n = e.getHistorySize();
                 for (int i = 0; i < n; i++) {
-                    current.onTouch(1, e.getHistoricalX(i), e.getHistoricalY(i));
+                    sendTouch(1, e.getHistoricalX(i), e.getHistoricalY(i),
+                            e.getHistoricalEventTime(i));
                 }
-                current.onTouch(1, x, y);
+                sendTouch(1, x, y, e.getEventTime());
                 break;
             case MotionEvent.ACTION_POINTER_UP:
                 if (pinchActive) {
@@ -822,7 +842,7 @@ public class RootView extends View {
                     pinchHold = false;
                     break;
                 }
-                current.onTouch(2, x, y);
+                sendTouch(2, x, y, e.getEventTime());
                 pinchHold = false;
                 break;
             case MotionEvent.ACTION_CANCEL:
@@ -830,7 +850,7 @@ public class RootView extends View {
                     pinchActive = false;
                     current.onPinchEnd();
                 }
-                current.onTouch(3, x, y);
+                sendTouch(3, x, y, e.getEventTime());
                 pinchHold = false;
                 swipeArmed = false;
                 swipeWait = false;
