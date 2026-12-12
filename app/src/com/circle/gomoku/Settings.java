@@ -8,6 +8,11 @@ public class Settings {
     public static int board2048 = 4;
     /** 扫雷难度：0 轻松 8×8、1 标准 10×10、2 硬核 12×12。 */
     public static int mineLevel = 0;
+    /** 扫雷是否用自定义盘面（行 / 列 / 雷数）。 */
+    public static boolean mineCustom = false;
+    public static int mineRows = 10;
+    public static int mineCols = 10;
+    public static int mineMines = 18;
     /** 重力迷宫关卡档位：0..3，对应 9/11/13/15 的迷宫。 */
     public static int mazeLevel = 0;
     public static int humanColor = 1;      // 1 黑 2 白（围棋/五子棋）
@@ -71,6 +76,10 @@ public class Settings {
         goBoardN = Store.getInt("goBoardN", 19);
         board2048 = Store.getInt("board2048", 4);
         mineLevel = Store.getInt("mineLevel", 0);
+        mineCustom = Store.getInt("mineCustom", 0) != 0;
+        mineRows = Store.getInt("mineRows", 10);
+        mineCols = Store.getInt("mineCols", 10);
+        mineMines = Store.getInt("mineMines", 18);
         mazeLevel = Store.getInt("mazeLevel", 0);
         humanColor = Store.getInt("humanColor", 1);
         hostSpeed = Store.getInt("hostSpeed", 3);
@@ -124,6 +133,10 @@ public class Settings {
         Store.setInt("goBoardN", goBoardN);
         Store.setInt("board2048", board2048);
         Store.setInt("mineLevel", mineLevel);
+        Store.setInt("mineCustom", mineCustom ? 1 : 0);
+        Store.setInt("mineRows", mineRows);
+        Store.setInt("mineCols", mineCols);
+        Store.setInt("mineMines", mineMines);
         Store.setInt("mazeLevel", mazeLevel);
         Store.setInt("humanColor", humanColor);
         Store.setInt("hostSpeed", hostSpeed);
@@ -165,6 +178,10 @@ public class Settings {
         goBoardN = 19;
         board2048 = 4;
         mineLevel = 0;
+        mineCustom = false;
+        mineRows = 10;
+        mineCols = 10;
+        mineMines = 18;
         mazeLevel = 0;
         humanColor = 1;
         hostSpeed = 3;

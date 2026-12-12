@@ -69,6 +69,10 @@ public class LifeScreen extends Screen {
     private float logScroll = 0f, logMax = 0f;
     private boolean logDrag = false;
     private float logDownY = 0f;
+    /** 日志的惯性 / 表冠冲量（像素每帧），两路共用一个速度，手感一致。 */
+    private float logVel = 0f;
+    private long logTick = 0, logMoveT = 0;
+    private boolean logMoved = false;
 
     private final ArrayList<Line> lines = new ArrayList<>();
     private boolean linesDirty = true;
@@ -585,17 +589,32 @@ public class LifeScreen extends Screen {
             pressedAuto = btnAuto.contains(x, y);
             pressedBack = backRect.contains(x, y);
             logDrag = false;
+            logMoved = false;
+            logVel = 0f;
+            // 整个正文区（属性卡 + 日志）都能拖：手指落在字上想往上翻，
+            // 结果因为起点差了几像素落在卡片上就不动，是最难受的一种手感。
             if (!pressedNext && !pressedRestart && !pressedAuto && !pressedBack
-                    && logRect.contains(x, y)) {
+                    && y >= cardRect.top && y <= logRect.bottom
+                    && x >= cx && x <= cx + cw) {
                 logDrag = true;
                 logDownY = y;
+                logMoveT = evTime > 0 ? evTime : android.os.SystemClock.uptimeMillis();
             }
             return true;
         }
         if (action == 1) {
             if (logDrag) {
-                logScroll += y - logDownY;
-                logScroll = Math.max(0f, Math.min(logMax, logScroll));
+                float d = y - logDownY;
+                if (!logMoved && Math.abs(d) > dp(4)) logMoved = true;
+                long now = evTime > 0 ? evTime : android.os.SystemClock.uptimeMillis();
+                if (Math.abs(d) > 0.5f) {
+                    float dt = Math.max(4f, Math.min(48f, now - logMoveT));
+                    logVel = (d / dt) * 16f;
+                    if (Math.abs(logVel) > 90f) logVel = logVel > 0 ? 90f : -90f;
+                    logMoveT = now;
+                }
+                logScroll = clampLog(logScroll + d);
+                if (logScroll <= 0f || logScroll >= logMax) logVel = 0f;
                 logDownY = y;
                 invalidate();
             }
@@ -631,8 +650,14 @@ public class LifeScreen extends Screen {
             }
             pressedNext = pressedRestart = pressedAuto = false;
             logDrag = false;
+            long upT = evTime > 0 ? evTime : android.os.SystemClock.uptimeMillis();
+            if (upT - logMoveT > 90 || !logMoved) logVel = 0f;
         }
         return true;
+    }
+
+    private float clampLog(float v) {
+        return Math.max(0f, Math.min(logMax, v));
     }
 
     private void restart() {
@@ -746,9 +771,30 @@ public class LifeScreen extends Screen {
     @Override
     public void onCrown(float notches) {
         if (phase != PH_LIFE) return;
-        logScroll -= notches * dp(30) * u;
-        logScroll = Math.max(0f, Math.min(logMax, logScroll));
+        float sens = Math.max(0.3f, Math.min(2.5f, Settings.crownSens / 100f));
+        if (Settings.crownReverse) notches = -notches;
+        // 一格给一次冲量、之后逐帧衰减：连续转是连续滚，停手还会滑一小段
+        float stepPx = dp(32) * u * sens;
+        logVel += -notches * stepPx * (1f - 0.90f);
+        if (Math.abs(logVel) > 140f) logVel = logVel > 0 ? 140f : -140f;
+        logTick = 0;
         invalidate();
+    }
+
+    @Override
+    public void update() {
+        long now = android.os.SystemClock.uptimeMillis();
+        float dt = logTick == 0 ? 16.67f : Math.max(4f, Math.min(48f, now - logTick));
+        logTick = now;
+        float step = dt / 16.67f;
+        if (!logDrag && Math.abs(logVel) > 0.25f) {
+            logScroll = clampLog(logScroll + logVel * step);
+            logVel *= (float) Math.pow(0.90f, step);
+            if (Math.abs(logVel) < 0.35f) logVel = 0f;
+            if (logScroll <= 0f || logScroll >= logMax) logVel = 0f;
+        } else if (!logDrag) {
+            logVel = 0f;
+        }
     }
 
     // ---------------- 绘制 ----------------
@@ -986,29 +1032,39 @@ public class LifeScreen extends Screen {
             y += lineH;
         }
 
-        // 顶部淡出：被滚上去的半行自然消隐，而不是被硬切一刀
+        // 上下两端淡出：被滚到边缘的半行自然消隐，而不是被硬切一刀
         if (logMax > 1f) {
             float fh = dp(10) * u;
+            int bg = (T.BG & 0x00FFFFFF) | 0xFF000000;
             FADE_P.setShader(new android.graphics.LinearGradient(
                     logRect.left, logRect.top, logRect.left, logRect.top + fh,
-                    0xFF0A0A0C, 0x000A0A0C, android.graphics.Shader.TileMode.CLAMP));
+                    bg, bg & 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
             c.drawRect(logRect.left, logRect.top, logRect.right, logRect.top + fh, FADE_P);
+            if (logScroll < logMax - 1f) {
+                FADE_P.setShader(new android.graphics.LinearGradient(
+                        logRect.left, logRect.bottom - fh, logRect.left, logRect.bottom,
+                        bg & 0x00FFFFFF, bg, android.graphics.Shader.TileMode.CLAMP));
+                c.drawRect(logRect.left, logRect.bottom - fh, logRect.right, logRect.bottom, FADE_P);
+            }
             FADE_P.setShader(null);
         }
 
-        // 上面还有历史时给个极淡的提示
+        // 有滚动空间时右侧给一条细滚动条：位置、余量一眼可见，
+        // 比在正文里塞"↑ 更早"干净，也不会压到第一行字
         if (logMax > 1f) {
-            float a = Math.min(1f, logScroll / Math.max(1f, dp(20) * u));
-            if (a > 0.02f) {
-                T.textFixed(c, "↑ 更早", logRect.left, logRect.top + dp(9) * u, dp(8.5f) * u,
-                        (T.DIM & 0x00FFFFFF) | ((int) (a * 170) << 24), false, Paint.Align.LEFT);
-            }
+            float tw = Math.max(2f, dp(2.5f) * u);
+            float trackH = logRect.height() - dp(2) * u;
+            float thumbH = Math.max(dp(18) * u, trackH * (viewH / total));
+            float k = logMax <= 0f ? 0f : (logMax - logScroll) / logMax;
+            float ty = logRect.top + dp(1) * u + k * (trackH - thumbH);
+            RectF thumb = new RectF(logRect.right - tw, ty, logRect.right, ty + thumbH);
+            T.roundRect(c, thumb, tw / 2f, 0x55FFFFFF);
         }
         c.restoreToCount(sv);
     }
 
     @Override
     public boolean animating() {
-        return false;
+        return Math.abs(logVel) > 0.3f;
     }
 }
