@@ -34,12 +34,14 @@ public class HomeScreen extends ListScreen {
         add("中国象棋", AppIcons.CHESS, () -> app.push(new ModeScreen(app, "xiangqi")));
         add("井字棋", AppIcons.TTT, () -> app.push(new ModeScreen(app, "tictactoe")));
         add("2048", AppIcons.TILE, () -> app.push(new ModeScreen(app, "2048")));
+        add("扫雷", AppIcons.BOMB, () -> app.push(new MinesScreen(app)));
+        add("重力迷宫", AppIcons.MAZE, () -> app.push(new MazeScreen(app)));
         add("人生重开", AppIcons.LIFE, () -> app.push(new ModeScreen(app, "life")));
         add("台球", AppIcons.POOL, () -> app.push(new ModeScreen(app, "pool")));
         add("海龟汤", AppIcons.SOUP, () -> app.push(new ModeScreen(app, "soup")));
-
         add("音乐", AppIcons.MUSIC, () -> app.push(new MusicScreen(app)));
         add("文件", AppIcons.FOLDER, () -> app.push(new FilesScreen(app)));
+        add("检查更新", AppIcons.CLOUD, () -> app.push(new UpdateScreen(app)));
 
         addSmall("战绩", AppIcons.STATS, () -> app.push(new StatsScreen(app)));
         addSmall("设置", AppIcons.GEAR, () -> app.push(new SettingsScreen(app)));

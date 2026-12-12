@@ -6,6 +6,10 @@ public class Settings {
     public static int boardN = 15;
     public static int goBoardN = 19;
     public static int board2048 = 4;
+    /** 扫雷难度：0 轻松 8×8、1 标准 10×10、2 硬核 12×12。 */
+    public static int mineLevel = 0;
+    /** 重力迷宫关卡档位：0..3，对应 9/11/13/15 的迷宫。 */
+    public static int mazeLevel = 0;
     public static int humanColor = 1;      // 1 黑 2 白（围棋/五子棋）
     public static int hostSpeed = 3;       // 1..5
     public static String diff = "normal";
@@ -66,6 +70,8 @@ public class Settings {
         boardN = Store.getInt("boardN", 15);
         goBoardN = Store.getInt("goBoardN", 19);
         board2048 = Store.getInt("board2048", 4);
+        mineLevel = Store.getInt("mineLevel", 0);
+        mazeLevel = Store.getInt("mazeLevel", 0);
         humanColor = Store.getInt("humanColor", 1);
         hostSpeed = Store.getInt("hostSpeed", 3);
         diff = Store.getStr("diff", "normal");
@@ -117,6 +123,8 @@ public class Settings {
         Store.setInt("boardN", boardN);
         Store.setInt("goBoardN", goBoardN);
         Store.setInt("board2048", board2048);
+        Store.setInt("mineLevel", mineLevel);
+        Store.setInt("mazeLevel", mazeLevel);
         Store.setInt("humanColor", humanColor);
         Store.setInt("hostSpeed", hostSpeed);
         Store.setStr("diff", diff);
@@ -156,6 +164,8 @@ public class Settings {
         boardN = 15;
         goBoardN = 19;
         board2048 = 4;
+        mineLevel = 0;
+        mazeLevel = 0;
         humanColor = 1;
         hostSpeed = 3;
         diff = goDiff = xqDiff = tttDiff = hostDiff = "normal";

@@ -36,6 +36,11 @@ public class AboutScreen extends Screen {
     private boolean moved2 = false;
 
     private final RectF card1 = new RectF(), card2 = new RectF(), card3 = new RectF();
+    /** 二维码的可点区域（屏幕坐标），也用来数彩蛋的连点次数。 */
+    private final RectF qrHit = new RectF();
+    private int qrTaps = 0;
+    private long qrTapAt = 0;
+    private long eggAt = 0;
 
     public AboutScreen(RootView app) {
         super(app);
@@ -57,6 +62,7 @@ public class AboutScreen extends Screen {
 
     @Override
     public boolean animating() {
+        if (eggAt > 0 && System.currentTimeMillis() - eggAt < 3400) return true;
         return Math.abs(velocity) > 0.4f || scrollAlpha > 0;
     }
 
@@ -158,8 +164,10 @@ public class AboutScreen extends Screen {
         }
         T.text(c, "扫码请作者喝一杯", W() / 2f, y + h3 - dp(12) * ui(), dp(11) * ui(), T.DIM, false,
                 Paint.Align.CENTER);
+        qrHit.set(box);
 
         c.restoreToCount(sv);
+        drawEgg(c);
 
         drawScrollBar(c);
         layoutHeader(c);
@@ -231,6 +239,9 @@ public class AboutScreen extends Screen {
                     return true;
                 }
             }
+            if (!moved2 && qrHit.contains(x, y)) {
+                tapQr();
+            }
             dragging = false;
             if (Math.abs(velocity) < 0.8f) velocity = 0;
             return true;
@@ -257,5 +268,47 @@ public class AboutScreen extends Screen {
         } catch (Throwable t) {
             app.toast("复制失败，群号 " + QQ);
         }
+    }
+
+    // ---------------- 彩蛋：连点五下捐款码 ----------------
+
+    private void tapQr() {
+        long now = System.currentTimeMillis();
+        if (now - qrTapAt > 1200) qrTaps = 1;
+        else qrTaps++;
+        qrTapAt = now;
+        if (qrTaps >= 5) {
+            qrTaps = 0;
+            eggAt = now;
+            Sfx.win();
+            invalidate();
+        }
+    }
+
+    private void drawEgg(Canvas c) {
+        if (eggAt <= 0) return;
+        long dt = System.currentTimeMillis() - eggAt;
+        if (dt > 3400) return;
+        float fade = dt < 2500 ? 1f : 1f - (dt - 2500) / 900f;
+        int a = Math.max(0, Math.min(255, Math.round(fade * 255f)));
+        float u = ui();
+
+        float ts = dp(17) * u;
+        float ss = dp(10.5f) * u;
+        String msg = "被你发现啦😘";
+        float w = Math.min(contentW, Math.max(dp(190) * u, T.textWidth(msg, ts, true) + dp(46) * u));
+        float h = dp(74) * u;
+        float cx = W() / 2f, cy = H() / 2f;
+
+        // 背后压暗一层，卡片才跳出来
+        c.drawColor((int) (a * 0.76f) << 24);
+        RectF box = new RectF(cx - w / 2f, cy - h / 2f, cx + w / 2f, cy + h / 2f);
+        T.roundRect(c, box, dp(22) * u, (a << 24) | 0x3A1B2A);
+        T.roundRect(c, new RectF(box.left, box.top, box.right, box.top + dp(3) * u),
+                dp(2) * u, (a << 24) | 0xFF5C7A);
+
+        T.text(c, msg, cx, box.top + h * 0.46f, ts, (a << 24) | 0xFFE9C6, true, Paint.Align.CENTER);
+        T.text(c, "别扫啦，这里只有一句谢谢", cx, box.top + h * 0.74f, ss,
+                (a << 24) | 0xFFB98BA6, false, Paint.Align.CENTER);
     }
 }

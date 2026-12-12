@@ -58,6 +58,16 @@ public class AppIcons {
     public static final int REPEAT = 48;
     public static final int PLUS = 49;
     public static final int MINUS = 50;
+    /** 扫雷：圆雷 + 引线。 */
+    public static final int BOMB = 51;
+    /** 重力迷宫：方框里一条折线路径。 */
+    public static final int MAZE = 52;
+    /** 云下载：检查更新。 */
+    public static final int CLOUD = 53;
+    /** 导出：托盘 + 向上箭头。 */
+    public static final int EXPORT = 54;
+    /** 星标：最新版本。 */
+    public static final int STAR = 55;
 
     private static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Path PATH = new Path();
@@ -539,6 +549,80 @@ public class AppIcons {
             }
             case MINUS: {
                 c.drawLine(cx - s * 0.62f, cy, cx + s * 0.62f, cy, P);
+                break;
+            }
+            case BOMB: {
+                c.drawCircle(cx - s * 0.08f, cy + s * 0.14f, s * 0.56f, P);
+                P.setStrokeWidth(Math.max(1.4f, size * 0.09f));
+                c.drawLine(cx + s * 0.30f, cy - s * 0.26f, cx + s * 0.62f, cy - s * 0.58f, P);
+                c.drawLine(cx + s * 0.62f, cy - s * 0.58f, cx + s * 0.86f, cy - s * 0.44f, P);
+                c.drawLine(cx + s * 0.62f, cy - s * 0.58f, cx + s * 0.54f, cy - s * 0.86f, P);
+                P.setStyle(Paint.Style.FILL);
+                c.drawCircle(cx - s * 0.30f, cy - s * 0.08f, s * 0.10f, P);
+                P.setStyle(Paint.Style.STROKE);
+                break;
+            }
+            case MAZE: {
+                R.set(cx - s * 0.84f, cy - s * 0.84f, cx + s * 0.84f, cy + s * 0.84f);
+                c.drawRoundRect(R, s * 0.16f, s * 0.16f, P);
+                PATH.reset();
+                PATH.moveTo(cx - s * 0.46f, cy - s * 0.44f);
+                PATH.lineTo(cx + s * 0.10f, cy - s * 0.44f);
+                PATH.lineTo(cx + s * 0.10f, cy + s * 0.12f);
+                PATH.lineTo(cx - s * 0.34f, cy + s * 0.12f);
+                PATH.lineTo(cx - s * 0.34f, cy + s * 0.50f);
+                PATH.lineTo(cx + s * 0.44f, cy + s * 0.50f);
+                c.drawPath(PATH, P);
+                P.setStyle(Paint.Style.FILL);
+                c.drawCircle(cx + s * 0.44f, cy + s * 0.50f, s * 0.16f, P);
+                P.setStyle(Paint.Style.STROKE);
+                break;
+            }
+            case CLOUD: {
+                PATH.reset();
+                PATH.moveTo(cx - s * 0.66f, cy + s * 0.30f);
+                PATH.cubicTo(cx - s * 1.00f, cy + s * 0.30f, cx - s * 0.98f, cy - s * 0.34f,
+                        cx - s * 0.52f, cy - s * 0.30f);
+                PATH.cubicTo(cx - s * 0.44f, cy - s * 0.86f, cx + s * 0.34f, cy - s * 0.92f,
+                        cx + s * 0.44f, cy - s * 0.30f);
+                PATH.cubicTo(cx + s * 0.96f, cy - s * 0.34f, cx + s * 1.00f, cy + s * 0.30f,
+                        cx + s * 0.62f, cy + s * 0.30f);
+                c.drawPath(PATH, P);
+                c.drawLine(cx, cy + s * 0.12f, cx, cy + s * 0.86f, P);
+                PATH.reset();
+                PATH.moveTo(cx - s * 0.26f, cy + s * 0.60f);
+                PATH.lineTo(cx, cy + s * 0.88f);
+                PATH.lineTo(cx + s * 0.26f, cy + s * 0.60f);
+                c.drawPath(PATH, P);
+                break;
+            }
+            case EXPORT: {
+                c.drawLine(cx, cy - s * 0.84f, cx, cy + s * 0.24f, P);
+                PATH.reset();
+                PATH.moveTo(cx - s * 0.30f, cy - s * 0.52f);
+                PATH.lineTo(cx, cy - s * 0.86f);
+                PATH.lineTo(cx + s * 0.30f, cy - s * 0.52f);
+                c.drawPath(PATH, P);
+                PATH.reset();
+                PATH.moveTo(cx - s * 0.76f, cy + s * 0.16f);
+                PATH.lineTo(cx - s * 0.76f, cy + s * 0.74f);
+                PATH.lineTo(cx + s * 0.76f, cy + s * 0.74f);
+                PATH.lineTo(cx + s * 0.76f, cy + s * 0.16f);
+                c.drawPath(PATH, P);
+                break;
+            }
+            case STAR: {
+                PATH.reset();
+                for (int i = 0; i < 10; i++) {
+                    double a = -Math.PI / 2 + i * Math.PI / 5;
+                    float r = (i % 2 == 0) ? s * 0.86f : s * 0.36f;
+                    float px = cx + (float) Math.cos(a) * r;
+                    float py = cy + (float) Math.sin(a) * r;
+                    if (i == 0) PATH.moveTo(px, py);
+                    else PATH.lineTo(px, py);
+                }
+                PATH.close();
+                c.drawPath(PATH, P);
                 break;
             }
             case REPEAT: {
