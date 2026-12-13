@@ -518,8 +518,7 @@ public class Music {
         Track t = current();
         if (t == null) return;
         lastPath = t.path;
-        int p = position();
-        lastPos = p > 0 ? p : lastPos;
+        lastPos = position();
         Store.setStr("musicLast", lastPath);
         Store.setInt("musicLastPos", lastPos);
     }
@@ -930,8 +929,9 @@ public class Music {
     }
 
     public static int position() {
+        // 暂停后也要读到真实位置：否则进度条会跳回 0:00，续播也会丢位置
         try {
-            if (mp != null && (playing || preparing)) return Math.max(0, mp.getCurrentPosition());
+            if (mp != null) return Math.max(0, mp.getCurrentPosition());
         } catch (Throwable ignored) {
         }
         return 0;
