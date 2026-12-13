@@ -9,8 +9,8 @@ import android.content.Context;
 public final class Ver {
 
     /** 安装包的兜底版本号：测试环境拿不到 PackageInfo 时用它。 */
-    public static final String FALLBACK_NAME = "8.1.0";
-    public static final int FALLBACK_CODE = 85;
+    public static final String FALLBACK_NAME = "8.2.0";
+    public static final int FALLBACK_CODE = 86;
 
     private static String cache;
     private static String name;

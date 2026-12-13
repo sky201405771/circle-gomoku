@@ -47,8 +47,14 @@ public class UpdateScreen extends ListScreen {
         c.value = newestLabel();
         if (checking) c.enabled = false;
 
+        // 仓库入口：点按跳浏览器，长按复制链接（手表上常常没有浏览器）
+        add("跳转至 GitHub", AppIcons.GITHUB, this::openRepo)
+                .value("复制链接")
+                .hold(this::copyRepo);
+
         note("当前 " + Ver.label(app.getContext())
                 + (checking ? " · 正在连接 GitHub" : " · " + checkMsg));
+        note("仓库：" + Updater.WEB);
 
         ArrayList<Vers.V> all = Vers.all();
         for (int i = 0; i < all.size(); i++) {
@@ -67,6 +73,21 @@ public class UpdateScreen extends ListScreen {
     private String newestLabel() {
         if (checking) return "连接中";
         return latestTag.length() > 0 ? "v" + latestTag : "未检查";
+    }
+
+    private void openRepo() {
+        String err = Updater.openWeb(app.getContext());
+        if (err != null) {
+            copyRepo();
+        }
+    }
+
+    private void copyRepo() {
+        if (Updater.copy(app.getContext(), "GitHub", Updater.WEB)) {
+            app.toast("已复制 " + Updater.WEB);
+        } else {
+            app.toast("复制失败：" + Updater.WEB);
+        }
     }
 
     private String rowValue(Vers.V v) {

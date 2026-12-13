@@ -68,6 +68,10 @@ public class AppIcons {
     public static final int EXPORT = 54;
     /** 星标：最新版本。 */
     public static final int STAR = 55;
+    /** 爱心：收藏。空心描边，实心用 {@link #heart}。 */
+    public static final int HEART = 56;
+    /** GitHub / 仓库：分支图形。 */
+    public static final int GITHUB = 57;
 
     private static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Path PATH = new Path();
@@ -655,9 +659,46 @@ public class AppIcons {
                 c.drawRoundRect(R, s * 0.06f, s * 0.06f, P);
                 break;
             }
+            case HEART:
+                heart(c, cx, cy, size, color, false);
+                break;
+            case GITHUB: {
+                // 分支图形：左列两个节点 + 右侧一个节点，中间一条弧
+                c.drawLine(cx - s * 0.40f, cy - s * 0.52f, cx - s * 0.40f, cy + s * 0.44f, P);
+                c.drawCircle(cx - s * 0.40f, cy - s * 0.60f, s * 0.20f, P);
+                c.drawCircle(cx - s * 0.40f, cy + s * 0.60f, s * 0.20f, P);
+                c.drawCircle(cx + s * 0.48f, cy - s * 0.18f, s * 0.20f, P);
+                PATH.reset();
+                PATH.moveTo(cx - s * 0.40f, cy - s * 0.10f);
+                PATH.cubicTo(cx - s * 0.36f, cy + s * 0.02f,
+                        cx + s * 0.10f, cy - s * 0.02f,
+                        cx + s * 0.30f, cy - s * 0.16f);
+                c.drawPath(PATH, P);
+                break;
+            }
             default:
                 break;
         }
+    }
+
+    /** 爱心：收藏按钮。filled 为实心（已收藏），否则空心。 */
+    public static void heart(Canvas c, float cx, float cy, float size, int color, boolean filled) {
+        P.reset();
+        P.setAntiAlias(true);
+        P.setColor(color);
+        P.setStyle(filled ? Paint.Style.FILL : Paint.Style.STROKE);
+        P.setStrokeWidth(Math.max(1.4f, size * 0.085f));
+        P.setStrokeCap(Paint.Cap.ROUND);
+        P.setStrokeJoin(Paint.Join.ROUND);
+        float s = size / 2f;
+        PATH.reset();
+        PATH.moveTo(cx, cy + s * 0.74f);
+        PATH.cubicTo(cx - s * 1.18f, cy - s * 0.06f, cx - s * 0.60f, cy - s * 0.98f,
+                cx, cy - s * 0.34f);
+        PATH.cubicTo(cx + s * 0.60f, cy - s * 0.98f, cx + s * 1.18f, cy - s * 0.06f,
+                cx, cy + s * 0.74f);
+        PATH.close();
+        c.drawPath(PATH, P);
     }
 
     private static void drawGrid(Canvas c, float cx, float cy, float s, int n) {

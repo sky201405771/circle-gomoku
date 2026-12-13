@@ -274,6 +274,27 @@ public class RootView extends View {
         push(s, true);
     }
 
+    /**
+     * 用新页面顶替当前页，不往栈里再加一层。
+     *
+     * <p>曲库的"全部 / 收藏 / 最近 / 搜索"互相切换时用：换来换去栈也不会越堆越深，
+     * 返回键永远回到上一级页面。</p>
+     */
+    public void replace(Screen s) {
+        if (stack.isEmpty()) {
+            push(s, false);
+            return;
+        }
+        Screen old = stack.remove(stack.size() - 1);
+        if (old != s) old.onHide();
+        stack.add(s);
+        current = s;
+        current.onShow();
+        endTransition();
+        if (old != s) old.release();
+        invalidate();
+    }
+
     public void pop() {
         if (stack.size() <= 1) return;
         Screen old = stack.remove(stack.size() - 1);

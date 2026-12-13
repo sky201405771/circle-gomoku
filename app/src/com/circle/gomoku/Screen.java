@@ -23,6 +23,18 @@ public abstract class Screen {
     protected boolean dragging = false, moved = false;
     protected float downX, downY;
     protected Btn pressed = null;
+    /**
+     * 长按用的主线程 Handler。
+     *
+     * <p>不用 View.postDelayed：视图还没挂到窗口上时（单测、或刚创建的那一帧）
+     * 这类任务会被塞进 ViewRootImpl 的待执行队列，永远不会跑。</p>
+     */
+    private static final android.os.Handler UI =
+            new android.os.Handler(android.os.Looper.getMainLooper());
+    /** 长按：按下时挂一个延迟任务，抬手 / 移动 / 取消都会撤掉。 */
+    private Runnable holdTask = null;
+    private Btn holdBtn = null;
+    private boolean holdFired = false;
     protected boolean showBack = false;
     protected boolean backDown = false;
     protected int scrollAlpha = 0;
@@ -83,6 +95,8 @@ public abstract class Screen {
         public String unit = "";
         public Runnable onChange;
         public Runnable onRelease;
+        /** 长按动作。为 null 时这条不响应长按。 */
+        public Runnable hold;
         public Runnable action;
         public Object tag;
         /** 通栏卡片的分段圆角：只有整列首行的上缘、末行的下缘是圆的。 */
@@ -115,6 +129,12 @@ public abstract class Screen {
 
         public Btn accent(boolean b) {
             this.accent = b;
+            return this;
+        }
+
+        /** 长按动作：按住约 0.55 秒触发，触发后抬手不再算一次点击。 */
+        public Btn hold(Runnable r) {
+            this.hold = r;
             return this;
         }
     }
@@ -890,6 +910,7 @@ public abstract class Screen {
             velocity = 0;
             crownVel = 0;
             pressed = null;
+            holdFired = false;
             backDown = hitBack(x, y);
             if (backDown) {
                 invalidate();
@@ -906,6 +927,7 @@ public abstract class Screen {
             }
             pressed = hit;
             if (pressed != null) pressed.confirm = false;
+            startHold(pressed);
             return true;
         } else if (action == 1) { // move
             if (backDown) {
@@ -929,6 +951,7 @@ public abstract class Screen {
             if (!moved && (Math.abs(totY) > dp(5) || Math.abs(totX) > dp(5))) {
                 moved = true;
                 if (pressed != null) pressed.confirm = false;
+                cancelHold();
             }
             // 滚动只在纵向为主时启动；阈值用累计位移，斜着起手也能滑起来。
             // 系数取 0.7 而不是 1.0：和竖直方向差 35° 以内都算"想上下滑"。
@@ -999,7 +1022,10 @@ public abstract class Screen {
             // 可滚动的页面上只要进过拖动状态就一律不算点击。
             boolean tiny = Math.abs(x - downX) < dp(10)
                     && Math.abs(y - downY0) < dp(10);
-            boolean tap = pressed != null && pressed.enabled && pressed.rect.contains(x, y)
+            cancelHold();
+            // 长按已经触发过：抬手就当"这一下用掉了"，不再重复执行点击
+            boolean tap = !holdFired && pressed != null && pressed.enabled
+                    && pressed.rect.contains(x, y)
                     && (!moved || (maxScroll <= 0.5f && tiny));
             if (tap) {
                 Btn b = pressed;
@@ -1024,9 +1050,38 @@ public abstract class Screen {
             barDrag = false;
             dragging = false;
             velocity = 0;
+            cancelHold();
             return true;
         }
         return false;
+    }
+
+    /** 按下条目：挂一个 0.55 秒的长按任务。 */
+    private void startHold(final Btn b) {
+        cancelHold();
+        if (b == null || b.hold == null || !b.enabled) return;
+        holdBtn = b;
+        holdFired = false;
+        holdTask = () -> {
+            holdTask = null;
+            if (pressed != holdBtn || moved) return;
+            holdFired = true;
+            Sfx.buzz(18);
+            try {
+                holdBtn.hold.run();
+            } catch (Throwable ignored) {
+            }
+            invalidate();
+        };
+        UI.postDelayed(holdTask, 550);
+    }
+
+    private void cancelHold() {
+        if (holdTask != null) {
+            UI.removeCallbacks(holdTask);
+            holdTask = null;
+            holdBtn = null;
+        }
     }
 
     private void setSlider(Btn b, float x) {

@@ -35,6 +35,7 @@ public class MainActivity extends Activity {
         Sfx.init(this);
         Settings.deviceRound = getResources().getConfiguration().isScreenRound();
         Settings.load();
+        Music.init(this);
         Theme.apply();
         root = new RootView(this);
         setContentView(root);

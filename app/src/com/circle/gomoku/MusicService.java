@@ -255,6 +255,11 @@ public class MusicService extends Service {
                 .addAction(new Notification.Action.Builder(
                         android.R.drawable.ic_menu_close_clear_cancel, "关闭", act(A_STOP, 4)).build());
 
+        android.graphics.Bitmap cover = t == null ? null : Music.art(t.path);
+        if (cover != null) b.setLargeIcon(cover);
+
+        if (Music.sleepActive()) b.setSubText("定时 " + Music.sleepLeftMin() + " 分钟");
+
         int dur = Music.duration();
         if (dur > 0) {
             b.setProgress(dur, Math.min(dur, Music.position()), false);

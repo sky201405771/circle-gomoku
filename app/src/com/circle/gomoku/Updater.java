@@ -36,6 +36,9 @@ public final class Updater {
     private static final String API = "https://api.github.com/repos/" + OWNER + "/" + REPO;
     private static final String UA = "circle-gomoku-updater";
 
+    /** 仓库网页地址：检查更新页里"跳转至 GitHub"用。 */
+    public static final String WEB = "https://github.com/" + OWNER + "/" + REPO;
+
     private Updater() {
     }
 
@@ -349,6 +352,31 @@ public final class Updater {
                 k.delete();
             } catch (Throwable ignored) {
             }
+        }
+    }
+
+    /** 用系统浏览器打开仓库；返回 null 表示成功，否则返回提示语。 */
+    public static String openWeb(Context c) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(WEB));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+            return null;
+        } catch (Throwable t) {
+            return "没有可用的浏览器";
+        }
+    }
+
+    /** 复制文本到剪贴板。 */
+    public static boolean copy(Context c, String label, String text) {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager)
+                    c.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm == null) return false;
+            cm.setPrimaryClip(android.content.ClipData.newPlainText(label, text));
+            return true;
+        } catch (Throwable t) {
+            return false;
         }
     }
 
