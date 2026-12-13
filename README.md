@@ -19,7 +19,7 @@
 
 | 圆屏 · 播放页 | 圆屏 · 音乐库 | 手机 · 播放页 |
 | --- | --- | --- |
-| ![圆屏播放页](screenshots/76-播放页-封面与收藏.png) | ![圆屏音乐库](screenshots/75-音乐库-收藏与最近.png) | ![手机播放页](screenshots/77-播放设置-倍速音量定时.png) |
+| ![圆屏播放页](screenshots/76-播放页-封面与收藏.png) | ![圆屏音乐库](screenshots/75-音乐库-收藏与最近.png) | ![手机播放页](screenshots/79-手机播放页.png) |
 
 更多截图见 [`screenshots/`](screenshots/)。
 
