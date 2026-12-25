@@ -35,6 +35,15 @@ public class UpdateScreen extends ListScreen {
     protected void build() {
         rows.clear();
 
+        // 自动检测发现过新版本（还没装）就先把结论带进来，省得页面显示"还没检查"
+        if (latestTag.length() == 0) {
+            String auto = AutoUpdate.newer(app.getContext());
+            if (auto.length() > 0) {
+                latestTag = auto;
+                checkMsg = "自动检测发现新版本";
+            }
+        }
+
         String cur = curName();
         boolean newer = latestTag.length() > 0 && Updater.cmp(latestTag, cur) > 0;
 
@@ -47,6 +56,10 @@ public class UpdateScreen extends ListScreen {
         c.value = newestLabel();
         if (checking) c.enabled = false;
 
+        // 自动检测：只管"发现"，下载/安装永远由用户自己点
+        add("自动检测更新", AppIcons.CLOUD, this::toggleAuto)
+                .value(Settings.autoUpdate ? "开" : "关");
+
         // 仓库入口：点按跳浏览器，长按复制链接（手表上常常没有浏览器）
         add("跳转至 GitHub", AppIcons.GITHUB, this::openRepo)
                 .value("复制链接")
@@ -54,6 +67,8 @@ public class UpdateScreen extends ListScreen {
 
         note("当前 " + Ver.label(app.getContext())
                 + (checking ? " · 正在连接 GitHub" : " · " + checkMsg));
+        note("自动检测开启后，每次启动静默查一次（最短间隔 12 小时）。"
+                + "发现新版本只提示，不会自动下载、安装，也不影响继续用当前版本。");
         note("仓库：" + Updater.WEB);
 
         ArrayList<Vers.V> all = Vers.all();
@@ -73,6 +88,22 @@ public class UpdateScreen extends ListScreen {
     private String newestLabel() {
         if (checking) return "连接中";
         return latestTag.length() > 0 ? "v" + latestTag : "未检查";
+    }
+
+    @Override
+    public void onExternal() {
+        // 自动检测完成或从别处回来时刷新本页
+        if (app.current == this && !checking) rebuild();
+    }
+
+    private void toggleAuto() {
+        Settings.autoUpdate = !Settings.autoUpdate;
+        Settings.save();
+        Sfx.tap();
+        rebuild();
+        app.toast(Settings.autoUpdate
+                ? "已开启 · 启动时静默检测，只提示不强制更新"
+                : "已关闭自动检测 · 仍可手动检查");
     }
 
     private void openRepo() {
@@ -168,6 +199,7 @@ public class UpdateScreen extends ListScreen {
                 } else {
                     latestTag = l.tag;
                     latestUrl = l.url;
+                    AutoUpdate.noteManual(curName(), l);
                     int c = Updater.cmp(l.tag, curName());
                     if (c > 0) {
                         checkMsg = "发现新版本 " + l.tag;

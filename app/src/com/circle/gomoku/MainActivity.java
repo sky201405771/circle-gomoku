@@ -40,6 +40,8 @@ public class MainActivity extends Activity {
         root = new RootView(this);
         setContentView(root);
         hideSystemBars();
+        // 自动检测更新：后台静默查一次，只提示不强制
+        root.autoCheckUpdate();
     }
 
     private void hideSystemBars() {

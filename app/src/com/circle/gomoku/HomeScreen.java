@@ -41,11 +41,19 @@ public class HomeScreen extends ListScreen {
         add("海龟汤", AppIcons.SOUP, () -> app.push(new ModeScreen(app, "soup")));
         add("音乐", AppIcons.MUSIC, () -> app.push(new MusicScreen(app)));
         add("文件", AppIcons.FOLDER, () -> app.push(new FilesScreen(app)));
-        add("检查更新", AppIcons.CLOUD, () -> app.push(new UpdateScreen(app)));
+        String newer = AutoUpdate.newer(app.getContext());
+        add("检查更新", AppIcons.CLOUD, () -> app.push(new UpdateScreen(app)))
+                .value(newer.length() > 0 ? "有新版本" : "");
 
         addSmall("战绩", AppIcons.STATS, () -> app.push(new StatsScreen(app)));
         addSmall("设置", AppIcons.GEAR, () -> app.push(new SettingsScreen(app)));
         addSmall("关于", AppIcons.INFO, () -> app.push(new AboutScreen(app)));
+    }
+
+    @Override
+    public void onExternal() {
+        // 自动检测回来 / 从更新页返回后刷新「检查更新」上的新版本标记
+        if (app.current == this) rebuild();
     }
 
     // ---------------- 退出确认 ----------------

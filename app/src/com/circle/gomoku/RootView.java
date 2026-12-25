@@ -393,6 +393,27 @@ public class RootView extends View {
         invalidate();
     }
 
+    /**
+     * 启动时自动检测更新：非强制，只提示一次，不下载、不安装、不拦着用。
+     * 开关与间隔判断都在 {@link AutoUpdate} 里。
+     */
+    public void autoCheckUpdate() {
+        // 晚一点再查：先让首页画出来，别和启动抢资源
+        postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                AutoUpdate.check(getContext(), new AutoUpdate.Found() {
+                    @Override
+                    public void onFound(String tag, boolean fresh) {
+                        if (fresh) toast("发现新版本 v" + tag + "，可在「检查更新」下载");
+                        if (current != null) current.onExternal();
+                        invalidate();
+                    }
+                });
+            }
+        }, 1500);
+    }
+
     /** 打开系统的文件选择器挑一张背景图。 */
     public void pickImage(boolean board) {
         try {

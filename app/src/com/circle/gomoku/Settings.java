@@ -55,6 +55,10 @@ public class Settings {
     public static final String[] WEIGHT_T = {"细", "常规", "中粗", "粗"};
     public static final String[] WEIGHT_S = {"细", "常", "中", "粗"};
 
+    // 更新
+    /** 启动时自动检测新版本：只读不装，非强制，随时可关。 */
+    public static boolean autoUpdate = true;
+
     // 转腕黑屏
     public static boolean blackoutOn = false;
 
@@ -96,6 +100,7 @@ public class Settings {
         gyroPointer = Store.getInt("gyroPointer", 1);
         gyroGrip = Store.getInt("gyroGrip", 1);
 
+        autoUpdate = Store.getBool("autoUpdate", true);
         blackoutOn = Store.getBool("blackoutOn", false);
         floatOn = Store.getBool("floatOn", false);
 
@@ -167,6 +172,7 @@ public class Settings {
         Store.setInt("fontPct", fontPct);
         Store.setInt("fontWeight", fontWeight);
         Store.setInt("listMotion", listMotion);
+        Store.setBool("autoUpdate", autoUpdate);
         Store.setBool("blackoutOn", blackoutOn);
         Store.setBool("floatOn", floatOn);
         Store.setBool("lifeAuto", lifeAuto);
@@ -206,6 +212,7 @@ public class Settings {
         fontPct = 100;
         fontWeight = 1;
         listMotion = 0;
+        autoUpdate = true;
         blackoutOn = false;
         floatOn = false;
         lifeAuto = false;
