@@ -68,7 +68,15 @@ public class ListScreen extends Screen {
         // 直接硬裁的话，滚到一半的卡片会留下一条平底边，文字也会被切一半。
         int sv = c.saveLayer(0, top, W(), bot, null);
         c.clipRect(0, top, W(), bot);
-        drawItems(c);
+        // 越界回弹：整列内容跟着 over 一起偏移，顶部越界时露出底色、底部越界时沉下去
+        if (Math.abs(over) > 0.01f) {
+            c.save();
+            c.translate(0, over);
+            drawItems(c);
+            c.restore();
+        } else {
+            drawItems(c);
+        }
         drawEdgeFade(c, top, bot);
         c.restoreToCount(sv);
         drawScrollBar(c);

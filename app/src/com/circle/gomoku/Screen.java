@@ -16,6 +16,25 @@ public abstract class Screen {
     protected final ArrayList<Btn> items = new ArrayList<>();
     protected float scrollY = 0, maxScroll = 0, velocity = 0;
     /**
+     * 越界位移（px）：正 = 顶部被拉下（列表整体下移），负 = 底部被顶起。
+     * 显示位置 = scrollY + over；松手后由 {@link #overVel} 的弹簧把它拉回 0。
+     */
+    protected float over = 0f;
+    /** 越界回弹速度（px/s）。 */
+    private float overVel = 0f;
+    /** 越界拖拽状态：overDir +1 顶部 / -1 底部；overPull 是未阻尼的手指越界量（≥0）。 */
+    private int overDir = 0;
+    private float overPull = 0f;
+    private final Spring.Axis overAxis = new Spring.Axis(0f);
+
+    /** 正在做按压形变的条目（同一时刻只有一个）。 */
+    private Btn pressBtn = null;
+    private final Spring.Axis pressScale = new Spring.Axis(1f);
+    private final Spring.Axis pressOX = new Spring.Axis(0f);
+    private final Spring.Axis pressOY = new Spring.Axis(0f);
+    /** 最近一次触摸位置：按压形变朝手指方向微移时用。 */
+    private float touchX = 0f, touchY = 0f;
+    /**
      * 表冠滚动速度（像素 / 帧）。转一格给一次冲量，之后按帧衰减：
      * 连续转是连续滑动，停手后还会滑一小段再停，而不是一格一格地"挪"。
      */
@@ -151,6 +170,8 @@ public abstract class Screen {
         if (zoomBoost > 0.005f) return true;
         if (Math.abs(crownVel) > 0.3f) return true;
         if (System.currentTimeMillis() - crownAt < 450) return true;
+        if (pressBtn != null) return true;
+        if (Math.abs(over) > 0.05f || Math.abs(overVel) > 1f) return true;
         return scrollAlpha > 0;
     }
 
@@ -582,6 +603,28 @@ public abstract class Screen {
             return;
         }
 
+        // 按压形变（MochiPressDeform）：按住的那一项缩小 4% 并朝手指微移，松手后弹簧回弹。
+        // 朝手指那侧还会被轻轻拉长一点（最多约 2%），看起来像被"捏"了一下。
+        if (b == pressBtn) {
+            float ps = pressScale.value;
+            float ox = pressOX.value, oy = pressOY.value;
+            if (ps < 0.999f || Math.abs(ox) > 0.02f || Math.abs(oy) > 0.02f) {
+                float sx = ps * (1f + Math.abs(ox) / Math.max(1f, r.width()) * 0.6f);
+                float sy = ps * (1f + Math.abs(oy) / Math.max(1f, r.height()) * 0.6f);
+                int sv = c.save();
+                c.translate(r.centerX() + ox, r.centerY() + oy);
+                c.scale(sx, sy);
+                c.translate(-r.centerX(), -r.centerY());
+                drawBtnBody(c, b, r);
+                c.restoreToCount(sv);
+                return;
+            }
+        }
+        drawBtnBody(c, b, r);
+    }
+
+    /** 条目的实际绘制（按下高亮、滚动缩放、位图缓存）。外层 drawBtn 负责按压形变的画布变换。 */
+    private void drawBtnBody(Canvas c, Btn b, RectF r) {
         boolean down = (b == pressed) && !moved && b.enabled;
         boolean zoomed = b.scale < 0.998f || b.scaleX < 0.998f;
         // 静止时直接画，保持 1:1 像素清晰；只有滚动中才走位图 + 矩阵
@@ -904,6 +947,8 @@ public abstract class Screen {
             downX = x;
             downY = y;
             downY0 = y;
+            touchX = x;
+            touchY = y;
             lastMoveT = now;
             moved = false;
             dragging = false;
@@ -927,9 +972,12 @@ public abstract class Screen {
             }
             pressed = hit;
             if (pressed != null) pressed.confirm = false;
+            startPress(hit);
             startHold(pressed);
             return true;
         } else if (action == 1) { // move
+            touchX = x;
+            touchY = y;
             if (backDown) {
                 if (!hitBack(x, y)) {
                     backDown = false;
@@ -963,6 +1011,11 @@ public abstract class Screen {
                 // 拿按下时刻当基准会把第一段速度除成 0。
                 lastMoveT = now;
                 downY = y;
+                // 回弹到一半又被按住：收起越界位移，直接开始新的拖动
+                over = 0f;
+                overVel = 0f;
+                overDir = 0;
+                overPull = 0f;
             }
             if (dragging) {
                 float d = y - downY;
@@ -975,10 +1028,14 @@ public abstract class Screen {
                     velocity = 0;
                     return true;
                 }
-                scrollY -= d;
+                if (motionOn() && maxScroll > 0.5f) {
+                    dragScroll(d);
+                } else {
+                    scrollY -= d;
+                    if (scrollY < 0) scrollY = 0;
+                    if (scrollY > maxScroll) scrollY = maxScroll;
+                }
                 downY = y;
-                if (scrollY < 0) scrollY = 0;
-                if (scrollY > maxScroll) scrollY = maxScroll;
                 if (Math.abs(d) >= 0.5f) {
                     // dt 夹在 4~48ms：历史点间隔可能只有 2ms，除下去速度会炸；
                     // 卡顿时又不能让速度一帧跌落太多。
@@ -1037,6 +1094,13 @@ public abstract class Screen {
             // 抬手必须复位：否则 update() 里 "!dragging" 永远为假，惯性滚动不会启动，
             // 列表就会变成"手指一松立刻停住"。
             dragging = false;
+            // 越界时松手：不甩，交给 update() 的弹簧把 over 拉回 0
+            if (overDir != 0) {
+                overDir = 0;
+                overPull = 0f;
+                overVel = 0f;
+                velocity = 0f;
+            }
             // 停手超过 80ms 才抬手：说明是"按住不动然后松开"，不该再甩出去。
             // 这条判断以前没有，导致停住半秒松手列表还会飘一段。
             if (now - lastMoveT > 80) velocity = 0;
@@ -1050,6 +1114,9 @@ public abstract class Screen {
             barDrag = false;
             dragging = false;
             velocity = 0;
+            overDir = 0;
+            overPull = 0f;
+            overVel = 0f;
             cancelHold();
             return true;
         }
@@ -1144,10 +1211,13 @@ public abstract class Screen {
             if (Math.abs(velocity) < 0.35f) velocity = 0;
             if (scrollY < 0) {
                 scrollY = 0;
+                // 甩到顶：剩余速度转成越界冲量，列表轻撞一下再被弹簧拉回
+                if (motionOn() && overDir == 0 && Math.abs(velocity) > 4f) overVel = -velocity * 22f;
                 velocity = 0;
             }
             if (scrollY > maxScroll) {
                 scrollY = maxScroll;
+                if (motionOn() && overDir == 0 && Math.abs(velocity) > 4f) overVel = -velocity * 22f;
                 velocity = 0;
             }
             scrollAlpha = 255;
@@ -1182,6 +1252,111 @@ public abstract class Screen {
         float k = 1f - (float) Math.exp(-dt / tau);
         zoomBoost += (target - zoomBoost) * k;
         if (Math.abs(target - zoomBoost) < 0.004f) zoomBoost = target;
+
+        // 越界回弹：松手 / 撞边后，over 由弹簧拉回 0（0.36s，阻尼 0.70，末端带一点过冲）
+        if (!dragging && overDir == 0 && (Math.abs(over) > 0.03f || Math.abs(overVel) > 0.5f)) {
+            overAxis.value = over;
+            overAxis.vel = overVel;
+            overAxis.step(0f, 0.36f, 0.70f, dt / 1000f);
+            over = overAxis.value;
+            overVel = overAxis.vel;
+            if (Math.abs(over) < 0.05f && Math.abs(overVel) < 1f) {
+                over = 0f;
+                overVel = 0f;
+            }
+        }
+
+        // 按压形变：缩放弹簧 0.24s/0.62，位移弹簧 0.30s/0.70（与 mochi 的 MochiPressDeform 一致）
+        if (pressBtn != null) {
+            boolean held = pressBtn == pressed && !moved && pressBtn.enabled;
+            float dtSec = dt / 1000f;
+            float tx = 0f, ty = 0f;
+            if (held) {
+                float hw = Math.max(1f, pressBtn.rect.width() * 0.5f);
+                float hh = Math.max(1f, pressBtn.rect.height() * 0.5f);
+                float follow = dp(3f) * ui();
+                tx = follow * (float) Math.tanh((touchX - pressBtn.rect.centerX()) / hw);
+                ty = follow * (float) Math.tanh((touchY - pressBtn.rect.centerY()) / hh);
+            }
+            pressScale.step(held ? PRESS_SCALE : 1f, 0.24f, 0.62f, dtSec);
+            pressOX.step(tx, 0.30f, 0.70f, dtSec);
+            pressOY.step(ty, 0.30f, 0.70f, dtSec);
+            if (!held
+                    && pressScale.value > 0.9995f && Math.abs(pressScale.vel) < 0.05f
+                    && Math.abs(pressOX.value) < 0.05f && Math.abs(pressOY.value) < 0.05f
+                    && Math.abs(pressOX.vel) < 2f && Math.abs(pressOY.vel) < 2f) {
+                pressBtn = null;
+                pressScale.snap(1f);
+                pressOX.snap(0f);
+                pressOY.snap(0f);
+            }
+        }
+    }
+
+    /** 按压缩放到多少（mochi 的 MochiPressDefaults.Scale）。 */
+    private static final float PRESS_SCALE = 0.96f;
+
+    /** 列表动效是否开启：「简洁」模式（最省）下不做按压形变与越界回弹。 */
+    protected boolean motionOn() {
+        return Settings.listMotion != 1;
+    }
+
+    /** 开始一次按压形变：只有可点的条目才形变。 */
+    private void startPress(Btn hit) {
+        if (!motionOn() || hit == null || !hit.enabled || hit.note || hit.slider) {
+            return;
+        }
+        pressBtn = hit;
+        pressScale.snap(1f);
+        pressOX.snap(0f);
+        pressOY.snap(0f);
+    }
+
+    /** 列表视口高度：橡皮筋公式里的 dimension。 */
+    private float overDim() {
+        return Math.max(1f, H() - listTop);
+    }
+
+    /** 越界最多走多远：只逼近不会达到。 */
+    private float overMax() {
+        return Math.min(overDim() * 0.30f, dp(72) * ui());
+    }
+
+    /**
+     * 带橡皮筋的拖动：在 [0, maxScroll] 内 1:1 跟手，拖出边界后越远越拉不动。
+     * 顶部越界 overDir=+1、底部 -1；松手后由 update() 的弹簧把 over 拉回 0。
+     */
+    private void dragScroll(float d) {
+        if (overDir == 0) {
+            float ny = scrollY - d;
+            if (ny < 0f) {
+                overDir = 1;
+                overPull = -ny;
+                scrollY = 0f;
+            } else if (ny > maxScroll) {
+                overDir = -1;
+                overPull = ny - maxScroll;
+                scrollY = maxScroll;
+            } else {
+                scrollY = ny;
+                over = 0f;
+                overVel = 0f;
+                return;
+            }
+            over = overDir * Spring.rubber(overPull, overDim(), overMax());
+            overVel = 0f;
+        } else {
+            overPull += d * overDir;
+            if (overPull <= 0f) {
+                // 回拖回到边界内：收起越界位移，后面的位移交给正常滚动
+                overDir = 0;
+                overPull = 0f;
+                over = 0f;
+                overVel = 0f;
+            } else {
+                over = overDir * Spring.rubber(overPull, overDim(), overMax());
+            }
+        }
     }
 
     private long lastTick = 0;

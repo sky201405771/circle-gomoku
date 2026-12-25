@@ -544,10 +544,9 @@ public class RootView extends View {
     }
 
     private Path roundPath(float l, float t, float r, float b, float rad) {
-        trPath.reset();
         trBox.set(l, t, r, b);
-        trPath.addRoundRect(trBox, rad, rad, Path.Direction.CW);
-        return trPath;
+        // 转场卡片的圆角也走连续曲率，和页面内的卡片圆角一致
+        return T.splitPath(trBox, rad, rad, trPath);
     }
 
     /** 黑屏：纯黑 + 前两秒半一句极暗的提示，之后就彻底不留东西。 */

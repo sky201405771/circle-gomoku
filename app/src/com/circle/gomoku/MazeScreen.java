@@ -307,8 +307,7 @@ public class MazeScreen extends Screen implements SensorEventListener {
         vp.apply(c);
         TMP.set(boardX, boardY, boardX + boardW, boardY + boardH);
         c.save();
-        CLIP.reset();
-        CLIP.addRoundRect(TMP, rad, rad, Path.Direction.CW);
+        T.splitPath(TMP, rad, rad, CLIP);
         c.clipPath(CLIP);
 
         T.roundRect(c, TMP, rad, 0xE6111114);

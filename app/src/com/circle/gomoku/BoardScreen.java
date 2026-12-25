@@ -1049,8 +1049,8 @@ public class BoardScreen extends Screen {
         float zy = boardRect.centerY() + panY;
         int sv = c.save();
         // 放大后棋盘只在自己的视口里显示，不糊到标题和按键上
-        VIEW_PATH.reset();
-        VIEW_PATH.addRoundRect(boardRect, dp(16) * ui(), dp(16) * ui(), android.graphics.Path.Direction.CW);
+        float viewRad = dp(16) * ui();
+        T.splitPath(boardRect, viewRad, viewRad, VIEW_PATH);
         c.clipPath(VIEW_PATH);
         c.translate(zx, zy);
         c.scale(zoom, zoom);

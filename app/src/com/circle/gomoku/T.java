@@ -85,34 +85,31 @@ public class T {
         c.drawRect(r, P);
     }
 
+    private static final Path G2PATH = new Path();
+    private static final Path G2STROKE = new Path();
+    private static final Path RPATH = new Path();
+
+    /**
+     * 连续曲率圆角矩形（G2 / squircle），见 {@link G2}。
+     * 以前这里是 {@code drawRoundRect} 的圆弧圆角，现在全应用的圆角统一走连续曲率。
+     */
     public static void roundRect(Canvas c, RectF r, float rad, int color) {
         reset(P);
         P.setStyle(Paint.Style.FILL);
         P.setColor(color);
-        c.drawRoundRect(r, rad, rad, P);
+        c.drawPath(G2.build(G2PATH, r, rad), P);
     }
-
-    private static final float[] RADII = new float[8];
-    private static final Path RPATH = new Path();
 
     /** 上下圆角不同：通栏卡片整列首尾圆、中间方。 */
     public static void roundRectSplit(Canvas c, RectF r, float rt, float rb, int color) {
-        RADII[0] = RADII[1] = RADII[2] = RADII[3] = rt;
-        RADII[4] = RADII[5] = RADII[6] = RADII[7] = rb;
-        RPATH.reset();
-        RPATH.addRoundRect(r, RADII, Path.Direction.CW);
         reset(P);
         P.setStyle(Paint.Style.FILL);
         P.setColor(color);
-        c.drawPath(RPATH, P);
+        c.drawPath(G2.build(RPATH, r, rt, rt, rb, rb), P);
     }
 
     public static Path splitPath(RectF r, float rt, float rb, Path out) {
-        RADII[0] = RADII[1] = RADII[2] = RADII[3] = rt;
-        RADII[4] = RADII[5] = RADII[6] = RADII[7] = rb;
-        out.reset();
-        out.addRoundRect(r, RADII, Path.Direction.CW);
-        return out;
+        return G2.build(out, r, rt, rt, rb, rb);
     }
 
     public static void strokeRoundRect(Canvas c, RectF r, float rad, int color, float w) {
@@ -120,7 +117,7 @@ public class T {
         P.setStyle(Paint.Style.STROKE);
         P.setStrokeWidth(w);
         P.setColor(color);
-        c.drawRoundRect(r, rad, rad, P);
+        c.drawPath(G2.build(G2STROKE, r, rad), P);
     }
 
     public static void circle(Canvas c, float x, float y, float rad, int color) {

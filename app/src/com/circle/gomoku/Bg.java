@@ -201,11 +201,8 @@ public class Bg {
     public static void glass(Canvas c, RectF r, float rt, float rb) {
         if (!Settings.glassOn) return;
         int sv = c.save();
-        if (Math.abs(rt - rb) > 0.01f) T.splitPath(r, rt, rb, PATH);
-        else {
-            PATH.reset();
-            PATH.addRoundRect(r, rt, rt, android.graphics.Path.Direction.CW);
-        }
+        // 玻璃边与卡片底共用同一套连续曲率圆角，否则毛玻璃和叠在上面的卡片轮廓对不齐
+        T.splitPath(r, rt, rb, PATH);
         c.clipPath(PATH);
 
         Bitmap b = glassBmp();
