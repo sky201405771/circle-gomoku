@@ -155,7 +155,7 @@ public class MusicService extends Service {
 
     private void setupSession() {
         try {
-            session = new MediaSession(this, "棋弈音乐");
+            session = new MediaSession(this, "棋丸音乐");
             session.setFlags(MediaSession.FLAG_HANDLES_MEDIA_BUTTONS
                     | MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS);
             session.setCallback(new MediaSession.Callback() {
@@ -229,7 +229,7 @@ public class MusicService extends Service {
 
     private void update() {
         Music.Track t = Music.current();
-        String title = t == null ? "棋弈音乐" : t.title;
+        String title = t == null ? "棋丸音乐" : t.title;
         String sub = t == null ? "还没有播放" : t.sub();
         if (Music.error() != null) sub = Music.error();
 

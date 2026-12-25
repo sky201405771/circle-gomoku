@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">棋弈</string>
-    <!-- 旧版图标的底色：黑盘，与金色圆环配套 -->
-    <color name="icon_bg">#FF15181D</color>
+    <string name="app_name">棋丸</string>
+    <!-- 旧版系统没有自适应图标时的兜底底色：朱砂红 -->
+    <color name="icon_bg">#FFD2462B</color>
 </resources>

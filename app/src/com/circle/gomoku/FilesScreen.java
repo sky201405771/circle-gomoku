@@ -147,7 +147,7 @@ public class FilesScreen extends ListScreen {
                 if (a != null) Perm.askAllFiles(a);
             }).accent(true);
             note("Android 11 起，读取其他应用的文件需要单独打开「所有文件访问」开关。"
-                    + "点上面的按钮会跳到系统设置页，找到「棋弈」并允许即可。"
+                    + "点上面的按钮会跳到系统设置页，找到「棋丸」并允许即可。"
                     + "权限只用于本机文件浏览和音乐扫描，不会上传任何内容。");
             note("授权后回到这里会自动刷新；如果列表还是空的，退出重进一次。");
             layoutItems();

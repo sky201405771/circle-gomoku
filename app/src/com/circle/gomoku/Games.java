@@ -22,7 +22,7 @@ public class Games {
             case LIFE: return "人生重开";
             case POOL: return "台球";
             case SOUP: return "海龟汤";
-            default: return "棋弈";
+            default: return "棋丸";
         }
     }
 

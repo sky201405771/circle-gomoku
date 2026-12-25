@@ -27,7 +27,7 @@ import android.view.WindowManager;
 /**
  * 切到后台后显示的悬浮球。
  *
- * <p>它只有一个职责：让用户从任何应用一键回到棋弈。球可以拖动，松手吸附到左右边缘；
+ * <p>它只有一个职责：让用户从任何应用一键回到棋丸。球可以拖动，松手吸附到左右边缘；
  * 在圆形表盘上，球心被限制在屏幕圆内 —— 否则拖到四角会有一半悬在黑色边框外，
  * 既点不到也看不见。</p>
  */
@@ -246,7 +246,7 @@ public class FloatService extends Service {
                     | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
             startActivity(i);
         } catch (Throwable t) {
-            android.widget.Toast.makeText(this, "打不开棋弈", android.widget.Toast.LENGTH_SHORT).show();
+            android.widget.Toast.makeText(this, "打不开棋丸", android.widget.Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -259,7 +259,7 @@ public class FloatService extends Service {
             if (nm == null) return;
             NotificationChannel ch = new NotificationChannel(CHANNEL, "后台悬浮球",
                     NotificationManager.IMPORTANCE_MIN);
-            ch.setDescription("切到后台时显示回到棋弈的悬浮球");
+            ch.setDescription("切到后台时显示回到棋丸的悬浮球");
             ch.setShowBadge(false);
             ch.setSound(null, null);
             ch.enableVibration(false);
@@ -279,8 +279,8 @@ public class FloatService extends Service {
                 ? new Notification.Builder(this, CHANNEL)
                 : new Notification.Builder(this);
         b.setSmallIcon(android.R.drawable.ic_menu_sort_by_size)
-                .setContentTitle("棋弈悬浮球")
-                .setContentText("点按回到棋弈")
+                .setContentTitle("棋丸悬浮球")
+                .setContentText("点按回到棋丸")
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .setShowWhen(false)

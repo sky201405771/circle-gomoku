@@ -27,6 +27,7 @@ public final class Vers {
     }
 
     private static final String[] RAW = {
+            "8.5.0|2026-12-25|棋丸-v8.5.0-原生版.apk|棋丸-v8.5.0-源码.zip",
             "8.4.0|2026-12-25|棋弈-v8.4.0-原生版.apk|棋弈-v8.4.0-源码.zip",
             "8.3.0|2026-12-25|棋弈-v8.3.0-原生版.apk|棋弈-v8.3.0-源码.zip",
             "8.2.0|2026-12-08|棋弈-v8.2.0-原生版.apk|棋弈-v8.2.0-源码.zip",
@@ -83,6 +84,14 @@ public final class Vers {
         }
         cache = list;
         return list;
+    }
+
+    /** 某版本对应的安装包文件名：已知版本查表，未知的新版本按当前品牌名拼。 */
+    public static String apkName(String ver) {
+        for (V v : all()) {
+            if (v.ver.equals(ver)) return v.file;
+        }
+        return "棋丸-v" + ver + "-原生版.apk";
     }
 
     public static String latest() {

@@ -81,7 +81,7 @@ public final class Perm {
     public static void askAllFiles(Activity a) {
         if (a == null) return;
         if (Build.VERSION.SDK_INT >= 30) {
-            // 这个页面不接受 package: data，统一打开应用列表让用户自己找「棋弈」
+            // 这个页面不接受 package: data，统一打开应用列表让用户自己找「棋丸」
             try {
                 a.startActivity(new Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
                 return;

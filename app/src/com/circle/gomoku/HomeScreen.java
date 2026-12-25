@@ -13,7 +13,7 @@ public class HomeScreen extends ListScreen {
     private final RectF yesBox = new RectF(), noBox = new RectF(), askCard = new RectF();
 
     public HomeScreen(RootView app) {
-        super(app, "棋弈", Ver.label(app.getContext()));
+        super(app, "棋丸", Ver.label(app.getContext()));
         showBack = false;
     }
 
@@ -140,7 +140,7 @@ public class HomeScreen extends ListScreen {
         float ss = dp(11.5f) * u;
         RectF row = new RectF(askCard.left, askCard.top + h * 0.14f,
                 askCard.right, askCard.top + h * 0.14f + ts * 2.4f);
-        T.text(c, "退出棋弈？", cx, T.baseline(row, ts), ts, T.TEXT, true, Paint.Align.CENTER);
+        T.text(c, "退出棋丸？", cx, T.baseline(row, ts), ts, T.TEXT, true, Paint.Align.CENTER);
         row.set(askCard.left, row.bottom, askCard.right, row.bottom + ss * 2.6f);
         T.text(c, "当前进度会自动保存", cx, T.baseline(row, ss), ss, T.SUB, false,
                 Paint.Align.CENTER);

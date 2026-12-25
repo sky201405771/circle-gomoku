@@ -467,7 +467,7 @@ class BlackoutScreen extends ListScreen {
 class FloatScreen extends ListScreen {
 
     public FloatScreen(RootView app) {
-        super(app, "后台悬浮球", "切到后台时的回到棋弈入口");
+        super(app, "后台悬浮球", "切到后台时的回到棋丸入口");
     }
 
     @Override
@@ -512,11 +512,11 @@ class FloatScreen extends ListScreen {
             app.toast("已关闭悬浮球");
         });
 
-        note("开启后，切到别的应用或桌面时会浮出一颗小球；单击回到棋弈，拖动换位置，"
+        note("开启后，切到别的应用或桌面时会浮出一颗小球；单击回到棋丸，拖动换位置，"
                 + "松手自动贴到最近的左右边缘，长按关闭。");
         note("圆形表盘上，球心被限制在屏幕圆内：拖到四个角也只会在圆弧以内，"
                 + "不会有一半悬在黑色边框外面点不到。");
-        note("悬浮球靠一个常驻的前台服务实现，通知栏会有一条「棋弈悬浮球」。"
+        note("悬浮球靠一个常驻的前台服务实现，通知栏会有一条「棋丸悬浮球」。"
                 + "它会多耗一点电，不用时记得关掉。");
         note("部分系统（华为、小米等）会限制后台弹出窗口，如果切后台看不到球，"
                 + "需要在系统的应用管理里允许「显示在其他应用上层」和「自启动」。");

@@ -48,7 +48,7 @@ public class UpdateScreen extends ListScreen {
         boolean newer = latestTag.length() > 0 && Updater.cmp(latestTag, cur) > 0;
 
         if (newer) {
-            add("发现新版本 v" + latestTag, AppIcons.CLOUD, () -> startDownload(latestTag, "棋弈-v" + latestTag + "-原生版.apk"))
+            add("发现新版本 v" + latestTag, AppIcons.CLOUD, () -> startDownload(latestTag, Vers.apkName(latestTag)))
                     .value("立即更新").accent(true);
         }
 

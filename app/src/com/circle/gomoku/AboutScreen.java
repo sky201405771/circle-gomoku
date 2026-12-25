@@ -13,7 +13,8 @@ import java.util.ArrayList;
 public class AboutScreen extends Screen {
 
     private static final String INTRO =
-            "棋弈是一个安静的棋类合集：五子棋、围棋、中国象棋、井字棋、2048 和人生重开。"
+            "「棋丸」取自《淮南子·齐俗训》「譬若播棋丸于地，员者走泽，方者处高」——圆的棋子滚得顺，方的棋局站得稳。"
+                    + "棋丸是一个安静的棋类合集：五子棋、围棋、中国象棋、井字棋、2048 和人生重开。"
                     + "全部逻辑在本机运行，不联网、不收集任何数据。\n"
                     + "界面按 Wear OS 的小屏重做过，按钮避开了圆屏弧边，支持表冠滚动与棋盘缩放。";
 
@@ -108,7 +109,7 @@ public class AboutScreen extends Screen {
         float w1 = rowWidthAt(y + h1 / 2f, contentW);
         card1.set(W() / 2f - w1 / 2f, y, W() / 2f + w1 / 2f, y + h1);
         glassCard(c, card1);
-        T.text(c, "棋弈", W() / 2f, y + dp(46) * ui(), dp(30) * ui(), T.ACCENT, true, Paint.Align.CENTER);
+        T.text(c, "棋丸", W() / 2f, y + dp(46) * ui(), dp(30) * ui(), T.ACCENT, true, Paint.Align.CENTER);
         T.text(c, Ver.label(app.getContext()) + " · 原生版", W() / 2f, y + dp(70) * ui(), dp(11) * ui(), T.SUB, false,
                 Paint.Align.CENTER);
         T.text(c, "作者：sky小羲 + WorkBuddy", W() / 2f, y + dp(92) * ui(), dp(11) * ui(), T.SUB, false,
