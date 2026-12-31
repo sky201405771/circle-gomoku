@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -340,12 +341,15 @@ fun Game2048Page(root: RootView, route: Route2048) {
 private fun GameCtrl(icon: Int, label: String, active: Boolean = false, onClick: () -> Unit) {
     val tint = if (active) MaterialTheme.colorScheme.primary
     else MaterialTheme.colorScheme.onSecondaryContainer
+    val glass = glassActive(active)
     Box(
         modifier = Modifier
             .size(29.dp)
             .clip(CircleShape)
+            .glassBackground(glass)
             .background(
-                if (active) MaterialTheme.colorScheme.primaryContainer
+                if (glass) Color.Transparent
+                else if (active) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .clickable(onClick = onClick)

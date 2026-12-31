@@ -386,11 +386,16 @@ fun MinesPage(root: RootView, route: RouteMines) {
 
 @Composable
 private fun BarChip(onClick: () -> Unit, label: @Composable () -> Unit) {
+    val glass = glassActive()
     Box(
         modifier = Modifier
             .height(23.dp)
             .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .glassBackground(glass)
+            .background(
+                if (glass) Color.Transparent
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 6.dp),
         contentAlignment = Alignment.Center,
@@ -538,11 +543,16 @@ private fun StepperRow(label: String, value: Int, onMinus: () -> Unit, onPlus: (
 
 @Composable
 private fun StepBtn(text: String, onClick: () -> Unit) {
+    val glass = glassActive()
     Box(
         Modifier
             .size(22.dp)
             .clip(CircleShape)
-            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .glassBackground(glass)
+            .background(
+                if (glass) Color.Transparent
+                else MaterialTheme.colorScheme.surfaceContainer,
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

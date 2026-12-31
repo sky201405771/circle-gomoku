@@ -751,11 +751,16 @@ private fun ToolBtn(icon: Int, label: String, onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(horizontal = 5.dp, vertical = 2.dp),
     ) {
+        val glass = glassActive()
         Box(
             Modifier
                 .size(25.dp)
                 .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                .glassBackground(glass)
+                .background(
+                    if (glass) Color.Transparent
+                    else MaterialTheme.colorScheme.surfaceContainerHigh,
+                ),
             contentAlignment = Alignment.Center,
         ) {
             QiyiIcon(icon, MaterialTheme.colorScheme.onSurface, Modifier.size(14.dp))
@@ -778,12 +783,17 @@ private fun FileRow(
     onClick: () -> Unit,
     onLong: () -> Unit,
 ) {
+    val glass = glassActive()
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(38.dp)
             .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .glassBackground(glass)
+            .background(
+                if (glass) Color.Transparent
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+            )
             .combinedClickable(onClick = onClick, onLongClick = onLong)
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

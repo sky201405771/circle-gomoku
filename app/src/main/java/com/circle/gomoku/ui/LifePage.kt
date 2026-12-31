@@ -340,13 +340,16 @@ fun LifePage(root: RootView, route: RouteLife) {
                         items(hold.cand.size) { i ->
                             val t = hold.cand[i]
                             val on = hold.picked.contains(t)
+                            val glass = glassActive(on)
                             Row(
                                 Modifier
                                     .fillMaxWidth()
                                     .height(39.dp)
                                     .clip(RoundedCornerShape(14.dp))
+                                    .glassBackground(glass, pill = false, radius = 14.dp)
                                     .background(
-                                        if (on) MaterialTheme.colorScheme.primaryContainer
+                                        if (glass) Color.Transparent
+                                        else if (on) MaterialTheme.colorScheme.primaryContainer
                                         else MaterialTheme.colorScheme.surfaceContainerHigh,
                                     )
                                     .clickable {
@@ -428,13 +431,18 @@ fun LifePage(root: RootView, route: RouteLife) {
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
+                        val glassRow = glassActive()
                         for (i in 0 until 5) {
                             Row(
                                 Modifier
                                     .fillMaxWidth()
                                     .height(28.dp)
                                     .clip(RoundedCornerShape(50))
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                                    .glassBackground(glassRow)
+                                    .background(
+                                        if (glassRow) Color.Transparent
+                                        else MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    )
                                     .padding(horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -512,13 +520,18 @@ fun LifePage(root: RootView, route: RouteLife) {
                 else -> {
                     val stamp = rev
                     // 属性卡：五列一行
+                    val glassAttrs = glassActive()
                     Row(
                         Modifier
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp)
                             .height(32.dp)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainer)
+                            .glassBackground(glassAttrs, pill = false, radius = 12.dp)
+                            .background(
+                                if (glassAttrs) Color.Transparent
+                                else MaterialTheme.colorScheme.surfaceContainer,
+                            )
                             .padding(horizontal = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -637,12 +650,15 @@ private fun BottomRow(
 
 @Composable
 private fun LifeBtn(text: String, accent: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val glass = glassActive(accent)
     Box(
         modifier = modifier
             .height(27.dp)
             .clip(RoundedCornerShape(50))
+            .glassBackground(glass)
             .background(
-                if (accent) MaterialTheme.colorScheme.primaryContainer
+                if (glass) Color.Transparent
+                else if (accent) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .clickable(onClick = onClick),
@@ -661,12 +677,15 @@ private fun LifeBtn(text: String, accent: Boolean, modifier: Modifier = Modifier
 
 @Composable
 private fun RoundMini(text: String, enabled: Boolean, accent: Boolean = false, onClick: () -> Unit) {
+    val glass = glassActive(accent && enabled)
     Box(
         Modifier
             .size(20.dp)
             .clip(CircleShape)
+            .glassBackground(glass)
             .background(
-                if (accent && enabled) MaterialTheme.colorScheme.primaryContainer
+                if (glass) Color.Transparent
+                else if (accent && enabled) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surfaceContainer,
             )
             .clickable(onClick = onClick),

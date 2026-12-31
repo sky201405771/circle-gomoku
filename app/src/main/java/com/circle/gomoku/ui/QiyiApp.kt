@@ -5,6 +5,8 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -22,6 +24,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.wear.compose.material3.MaterialTheme
 import com.circle.gomoku.AboutScreen as LegacyAbout
@@ -113,7 +118,49 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(if (Bg.has(false)) Color.Transparent else MaterialTheme.colorScheme.background),
+            .background(if (Bg.has(false)) Color.Transparent else MaterialTheme.colorScheme.background)
+            .pointerInput(activity) {
+                // 右滑返回上一级：从左边缘起手、横向位移明显大于纵向才算。
+                // 命中后走 Activity 的返回分发，页面自己的 BackHandler 优先；
+                // 回到首页时由首页的 BackHandler 弹「退出棋弈？」确认框。
+                val startZone = size.width * 0.34f
+                val threshold = 44.dp.toPx()
+                awaitEachGesture {
+                    // 在 Main 阶段观察：子组件已经先拿到事件。
+                    // 滑条、棋盘拖动这类横向手势会消费位移，这里看到 isConsumed 就放弃，
+                    // 免得调滑条 / 走棋时被误判成右滑返回。
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Main)
+                    if (down.position.x > startZone) return@awaitEachGesture
+                    var fired = false
+                    var tracking = true
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Main)
+                        if (event.changes.size > 1) tracking = false
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        if (!change.pressed) break
+                        if (change.isConsumed) {
+                            tracking = false
+                            if (!fired) continue
+                        }
+                        val dx = change.position.x - down.position.x
+                        val dy = change.position.y - down.position.y
+                        if (fired) {
+                            event.changes.forEach { it.consume() }
+                            continue
+                        }
+                        if (tracking && dx > threshold && dx > kotlin.math.abs(dy) * 1.8f) {
+                            fired = true
+                            event.changes.forEach { it.consume() }
+                            activity.onBackPressedDispatcher.onBackPressed()
+                        } else if (tracking && kotlin.math.abs(dy) > threshold &&
+                            kotlin.math.abs(dy) > dx * 0.8f
+                        ) {
+                            // 明显在上下滑（滚列表 / 拖棋盘），这次手势不再当作返回
+                            tracking = false
+                        }
+                    }
+                }
+            },
     ) {
         // 逻辑宿主常驻但始终不可见：屏幕尺寸、传感器、post 回调与文件选择仍挂在它身上。
         // 界面已经全部由 Compose 绘制，它只负责承载旧逻辑对象。

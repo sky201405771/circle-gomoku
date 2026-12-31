@@ -133,27 +133,35 @@ fun HomeScreen(newer: String, onOpen: (String) -> Unit) {
 
 @Composable
 private fun HomeRow(e: Entry, badge: String, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+    val glass = glassActive()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .glassBackground(glass),
     ) {
-        QiyiIcon(e.icon, MaterialTheme.colorScheme.primary, Modifier.size(22.dp))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                text = e.label,
-                style = MaterialTheme.typography.titleMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (badge.isNotEmpty()) {
+        Button(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            colors = glassButtonColors(glass),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+        ) {
+            QiyiIcon(e.icon, MaterialTheme.colorScheme.primary, Modifier.size(22.dp))
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    text = if (badge == "有新版本") "有新版本" else "有新版本 v$badge",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary,
+                    text = e.label,
+                    style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
+                if (badge.isNotEmpty()) {
+                    Text(
+                        text = if (badge == "有新版本") "有新版本" else "有新版本 v$badge",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                    )
+                }
             }
         }
     }
@@ -161,13 +169,17 @@ private fun HomeRow(e: Entry, badge: String, onClick: () -> Unit) {
 
 @Composable
 private fun SmallEntry(label: String, icon: Int, modifier: Modifier, onClick: () -> Unit) {
-    Button(
-        onClick = onClick,
-        modifier = modifier,
-        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
-    ) {
-        QiyiIcon(icon, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.size(16.dp))
-        Spacer(Modifier.width(4.dp))
-        Text(text = label, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+    val glass = glassActive()
+    Box(modifier.glassBackground(glass)) {
+        Button(
+            onClick = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            colors = glassButtonColors(glass),
+            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 8.dp),
+        ) {
+            QiyiIcon(icon, MaterialTheme.colorScheme.onSurfaceVariant, Modifier.size(16.dp))
+            Spacer(Modifier.width(4.dp))
+            Text(text = label, style = MaterialTheme.typography.bodySmall, maxLines = 1)
+        }
     }
 }

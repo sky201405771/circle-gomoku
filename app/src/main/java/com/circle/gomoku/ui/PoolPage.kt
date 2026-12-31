@@ -440,11 +440,16 @@ fun PoolPage(root: RootView, route: RoutePool) {
 
 @Composable
 private fun PoolBtn(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val glass = glassActive()
     Box(
         modifier = modifier
             .height(28.dp)
             .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .glassBackground(glass)
+            .background(
+                if (glass) Color.Transparent
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+            )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {

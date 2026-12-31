@@ -97,14 +97,22 @@ fun AboutScreen(activity: MainActivity, onBack: () -> Unit) {
                 )
             }
             item {
-                Button(
-                    onClick = {
-                        clipboard.setText(AnnotatedString(QQ))
-                        Toast.makeText(ctx, "群号已复制", Toast.LENGTH_SHORT).show()
-                    },
-                    modifier = Modifier.fillMaxWidth(),
+                val glass = glassActive()
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .glassBackground(glass),
                 ) {
-                    Text("QQ交流群：$QQ", style = MaterialTheme.typography.bodyMedium)
+                    Button(
+                        onClick = {
+                            clipboard.setText(AnnotatedString(QQ))
+                            Toast.makeText(ctx, "群号已复制", Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = glassButtonColors(glass),
+                    ) {
+                        Text("QQ交流群：$QQ", style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
             item {

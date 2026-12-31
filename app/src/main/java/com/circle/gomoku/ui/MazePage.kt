@@ -319,11 +319,16 @@ fun MazePage(root: RootView, route: RouteMaze) {
                         color = if (flatNow) Color(0xFF7BD88F)
                         else MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                    val glassBtn = glassActive()
                     Box(
                         Modifier
                             .padding(top = 8.dp)
                             .clip(RoundedCornerShape(50))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .glassBackground(glassBtn)
+                            .background(
+                                if (glassBtn) Color.Transparent
+                                else MaterialTheme.colorScheme.surfaceContainerHigh,
+                            )
                             .clickable { finishCalibration(false) }
                             .padding(horizontal = 14.dp, vertical = 6.dp),
                     ) {
@@ -483,11 +488,16 @@ fun MazePage(root: RootView, route: RouteMaze) {
 
 @Composable
 private fun SmallChip(text: String, onClick: () -> Unit) {
+    val glass = glassActive()
     Box(
         Modifier
             .height(23.dp)
             .clip(RoundedCornerShape(50))
-            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .glassBackground(glass)
+            .background(
+                if (glass) Color.Transparent
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 7.dp),
         contentAlignment = Alignment.Center,

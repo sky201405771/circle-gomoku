@@ -411,12 +411,15 @@ private fun IconBtn(
     lightGlyph: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val glass = glassActive(accent)
     Box(
         Modifier
             .size(size)
             .clip(CircleShape)
+            .glassBackground(glass)
             .background(
-                if (accent) MaterialTheme.colorScheme.primary
+                if (glass) Color.Transparent
+                else if (accent) MaterialTheme.colorScheme.primary
                 else Color(0x1FFFFFFF),
             )
             .clickable(onClick = onClick),

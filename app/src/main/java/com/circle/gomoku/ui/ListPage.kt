@@ -155,6 +155,7 @@ private fun EntryRow(b: Screen.Btn, after: () -> Unit) {
             after()
         }
     }
+    val glass = glassActive(b.accent)
     val holder: @Composable () -> Unit = {
         if (b.hold != null) {
             // 需要长按的条目（曲库收藏）：用卡片 + combinedClickable
@@ -163,8 +164,10 @@ private fun EntryRow(b: Screen.Btn, after: () -> Unit) {
                     .fillMaxWidth()
                     .height(if (small) 38.dp else 46.dp)
                     .clip(shape)
+                    .glassBackground(glass)
                     .background(
-                        if (b.accent) MaterialTheme.colorScheme.primaryContainer
+                        if (glass) Color.Transparent
+                        else if (b.accent) MaterialTheme.colorScheme.primaryContainer
                         else MaterialTheme.colorScheme.surfaceContainerHigh,
                     )
                     .combinedClickable(onClick = onClick, onLongClick = onLong)
@@ -180,16 +183,23 @@ private fun EntryRow(b: Screen.Btn, after: () -> Unit) {
                 Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center,
             ) {
-                Button(
-                    onClick = onClick,
-                    modifier = Modifier.fillMaxWidth(if (small) 0.72f else 1f),
-                    enabled = b.enabled,
-                    contentPadding = PaddingValues(
-                        horizontal = if (small) 10.dp else 14.dp,
-                        vertical = if (small) 6.dp else 10.dp,
-                    ),
+                Box(
+                    Modifier
+                        .fillMaxWidth(if (small) 0.72f else 1f)
+                        .glassBackground(glass),
                 ) {
-                    EntryContent(b, small)
+                    Button(
+                        onClick = onClick,
+                        modifier = Modifier.fillMaxWidth(),
+                        enabled = b.enabled,
+                        colors = glassButtonColors(glass),
+                        contentPadding = PaddingValues(
+                            horizontal = if (small) 10.dp else 14.dp,
+                            vertical = if (small) 6.dp else 10.dp,
+                        ),
+                    ) {
+                        EntryContent(b, small)
+                    }
                 }
             }
         }

@@ -710,12 +710,15 @@ private fun TopRoundButton(
     label: String,
     onClick: () -> Unit,
 ) {
+    val glass = glassActive(active)
     Box(
         modifier = modifier
             .size(26.dp)
             .clip(CircleShape)
+            .glassBackground(glass)
             .background(
-                if (active) MaterialTheme.colorScheme.primaryContainer
+                if (glass) Color.Transparent
+                else if (active) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .clickable(onClick = onClick)
@@ -742,12 +745,15 @@ private fun CtrlButton(
 ) {
     val tint = if (active) MaterialTheme.colorScheme.primary
     else MaterialTheme.colorScheme.onSurfaceVariant
+    val glass = glassActive(active)
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
+            .glassBackground(glass)
             .background(
-                if (active) MaterialTheme.colorScheme.primaryContainer
+                if (glass) Color.Transparent
+                else if (active) MaterialTheme.colorScheme.primaryContainer
                 else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .clickable(onClick = onClick)

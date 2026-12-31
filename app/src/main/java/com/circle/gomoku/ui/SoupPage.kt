@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -104,11 +105,16 @@ fun SoupPage(root: RootView, route: RouteSoup) {
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp, vertical = 3.dp),
             ) {
+                val glassCard = glassActive()
                 Column(
                     Modifier
                         .fillMaxSize()
                         .clip(RoundedCornerShape(18.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer)
+                        .glassBackground(glassCard, pill = false, radius = 18.dp)
+                        .background(
+                            if (glassCard) Color.Transparent
+                            else MaterialTheme.colorScheme.surfaceContainer,
+                        )
                         .verticalScroll(scroll)
                         .padding(horizontal = 10.dp, vertical = 8.dp),
                 ) {
@@ -225,15 +231,16 @@ private fun SoupBtn(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val glass = glassActive(accent)
     Box(
         modifier = modifier
             .height(28.dp)
             .clip(RoundedCornerShape(50))
+            .glassBackground(glass)
             .background(
-                when {
-                    accent -> MaterialTheme.colorScheme.primaryContainer
-                    else -> MaterialTheme.colorScheme.surfaceContainerHigh
-                },
+                if (glass) Color.Transparent
+                else if (accent) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .clickable(enabled = true, onClick = onClick),
         contentAlignment = Alignment.Center,

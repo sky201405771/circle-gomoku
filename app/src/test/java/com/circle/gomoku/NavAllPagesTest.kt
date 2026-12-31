@@ -54,7 +54,20 @@ class NavAllPagesTest {
 
     @Test
     fun routeMazeOpensAndBacksOut() {
-        openAndBack("重力迷宫", RouteMaze(root()), "跳过校准")
+        // 有加速度计时先显示校准页；测试环境无传感器则直接进迷宫主界面
+        rule.runOnUiThread { root().push(RouteMaze(root())) }
+        rule.waitForIdle()
+        assertTrue("重力迷宫应压入页面栈", root().depth() == 2)
+        val cal = rule.onAllNodesWithText("跳过校准", substring = true).fetchSemanticsNodes()
+        if (cal.isNotEmpty()) {
+            rule.onNodeWithText("跳过校准").assertExists()
+        } else {
+            rule.onAllNodesWithText("重开", substring = true).onFirst().assertExists()
+        }
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        assertEquals("重力迷宫返回后应回到首页", 1, root().depth())
+        rule.onNodeWithText("棋弈").assertExists()
     }
 
     @Test
