@@ -58,7 +58,7 @@ fun AboutScreen(activity: MainActivity, onBack: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         ScalingLazyColumn(
             state = rememberScalingLazyListState(),

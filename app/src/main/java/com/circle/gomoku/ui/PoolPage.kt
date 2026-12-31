@@ -135,7 +135,7 @@ fun PoolPage(root: RootView, route: RoutePool) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         Column(Modifier.fillMaxSize()) {
             Column(

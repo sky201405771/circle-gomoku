@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -157,6 +158,18 @@ fun Game2048Page(root: RootView, route: Route2048) {
     }
 
     // 托管：每次推进后 rev++，本效应重新触发，形成自动循环
+    // 表冠：上转向上合、下转向下合，和手指滑动一致
+    DisposableEffect(route) {
+        val h = RootView.CrownHandler { n ->
+            if (n >= 0.5f || n <= -0.5f) {
+                swipe(if (n > 0) 2 else 0)
+                rev++
+            }
+        }
+        root.crownHandler = h
+        onDispose { if (root.crownHandler === h) root.crownHandler = null }
+    }
+
     LaunchedEffect(route, hosted, rev) {
         if (!hosted || thinking || g.value.over) return@LaunchedEffect
         thinking = true
@@ -194,7 +207,7 @@ fun Game2048Page(root: RootView, route: Route2048) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         Column(Modifier.fillMaxSize()) {
             Column(

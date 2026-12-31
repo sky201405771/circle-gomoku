@@ -190,7 +190,7 @@ fun MinesPage(root: RootView, route: RouteMines) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         Column(Modifier.fillMaxSize()) {
             if (!full) {

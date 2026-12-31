@@ -49,13 +49,14 @@ import kotlin.math.roundToInt
 @Composable
 fun ListPage(root: RootView, screen: ListScreen) {
     BackHandler { root.onBack() }
+    val legacyTick = LocalLegacyTick.current
     val rows: List<Screen.Btn> = screen.navItems().toList()
     val state = rememberScalingLazyListState()
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         ScalingLazyColumn(
             state = state,

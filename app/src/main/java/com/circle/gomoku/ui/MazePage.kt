@@ -245,7 +245,7 @@ fun MazePage(root: RootView, route: RouteMaze) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         if (hold.calib) {
             // 校准页：水平仪 + 进度环 + 跳过

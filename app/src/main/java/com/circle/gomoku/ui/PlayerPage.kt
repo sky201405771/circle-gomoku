@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -84,6 +85,20 @@ fun PlayerPage(root: RootView, route: RoutePlayer) {
             if (Music.takeSleepNotice()) root.toast("定时结束，已暂停")
             rev++
         }
+    }
+
+    // 表冠：一格约 3 秒微调进度
+    DisposableEffect(route) {
+        val h = RootView.CrownHandler { n ->
+            val dur = Music.duration()
+            if (dur > 0) {
+                val np = (Music.position() + n * 3000f).toInt().coerceIn(0, maxOf(0, dur - 500))
+                Music.seekTo(np)
+                rev++
+            }
+        }
+        root.crownHandler = h
+        onDispose { if (root.crownHandler === h) root.crownHandler = null }
     }
 
     fun toggle() {

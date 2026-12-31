@@ -4,7 +4,7 @@
 
 > **名字**：8.5.0 曾短暂改名「棋丸」，9.0.1 起改回「棋弈」并沿用原版黑底金环图标。
 >
-> **在线下载页**：<https://sky201405771.github.io/circle-gomoku/> — 全部 43 个历史版本，APK / 源码 / 说明一处下载。
+> **在线下载页**：<https://sky201405771.github.io/circle-gomoku/> — 全部 44 个历史版本，APK / 源码 / 说明一处下载。
 
 **9.0.1 起外壳迁移到官方 Wear Compose Material 3 / Material 3 Expressive**（Gradle + Kotlin + Compose），
 **9.0.2 起全部页面都换成 Compose**：首页与各级页面（模式选择、棋盘、2048、扫雷、重力迷宫、台球、海龟汤、人生重开、音乐播放、文件管理、图片查看、设置、战绩、检查更新）统一由官方组件绘制；
@@ -14,7 +14,7 @@
 | 项 | 值 |
 | --- | --- |
 | 包名 | `com.circle.gomoku` |
-| 当前版本 | **9.0.2**（versionCode 92） |
+| 当前版本 | **9.0.3**（versionCode 93） |
 | minSdk / targetSdk | 25 / 36 |
 | 体积 | 约 10.8 MB（引入 Compose 运行时与 Material 3，未混淆） |
 | 适配 | Wear OS 圆屏、方屏手表、手机、平板（同一个包） |
@@ -52,11 +52,12 @@
 
 ## 版本历史
 
-共 43 个版本，从 1.6.1 到 9.0.2。
+共 44 个版本，从 1.6.1 到 9.0.3。
 
 | 版本 | 日期 | 安装包 | 更新说明 | 源码 | 体积 |
 | --- | --- | --- | --- | --- | --- |
-| **9.0.2** ← 当前 | 2026-12-31 | [APK](apk/棋弈-v9.0.2-原生版.apk) | [说明](notes/棋弈-v9.0.2-更新说明.md) | [源码](sources/棋弈-v9.0.2-源码.zip) | 10.8 MB |
+| **9.0.3** ← 当前 | 2027-01-01 | [APK](apk/棋弈-v9.0.3-原生版.apk) | [说明](notes/棋弈-v9.0.3-更新说明.md) | [源码](sources/棋弈-v9.0.3-源码.zip) | 10.8 MB |
+| **9.0.2** | 2026-12-31 | [APK](apk/棋弈-v9.0.2-原生版.apk) | [说明](notes/棋弈-v9.0.2-更新说明.md) | [源码](sources/棋弈-v9.0.2-源码.zip) | 10.8 MB |
 | **9.0.1** | 2026-12-31 | [APK](apk/棋弈-v9.0.1-原生版.apk) | [说明](notes/棋弈-v9.0.1-更新说明.md) | [源码](sources/棋弈-v9.0.1-源码.zip) | 10.6 MB |
 | **8.5.0**（棋丸） | 2026-12-25 | [APK](apk/棋丸-v8.5.0-原生版.apk) | [说明](notes/棋丸-v8.5.0-更新说明.md) | [源码](sources/棋丸-v8.5.0-源码.zip) | 413 KB |
 | **8.4.0** | 2026-12-25 | [APK](apk/棋弈-v8.4.0-原生版.apk) | [说明](notes/棋弈-v8.4.0-更新说明.md) | [源码](sources/棋弈-v8.4.0-源码.zip) | 393 KB |
@@ -114,14 +115,14 @@
 ## 目录结构
 
 ```
-app/            当前版本（9.0.2）完整源码（Gradle + Kotlin + Compose）
+app/            当前版本（9.0.3）完整源码（Gradle + Kotlin + Compose）
   src/main/java Java 旧逻辑 + Kotlin Compose 外壳与页面
   src/main/res  图标 / 主题 / 字符串
   src/main/assets 二维码等
   src/test       Robolectric 启动与导航测试
   build.gradle.kts / settings.gradle.kts / gradle.properties
-apk/            43 个历史 APK
-notes/          43 份更新说明
+apk/            44 个历史 APK
+notes/          44 份更新说明
 sources/        36 个历史源码包
 screenshots/    92 张界面截图
 ```

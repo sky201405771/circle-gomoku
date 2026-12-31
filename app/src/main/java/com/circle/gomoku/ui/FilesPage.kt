@@ -475,7 +475,7 @@ fun FilesPage(root: RootView, route: RouteFiles) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         Column(Modifier.fillMaxSize()) {
             Column(

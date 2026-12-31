@@ -218,6 +218,13 @@ public class RootView extends View {
     /** Compose 层监听：页面栈、提示、条目数据变化时回调，触发重组。 */
     public Runnable uiListener;
 
+    /** Compose 页面接管表冠时的回调（没有注册就走旧 Screen.onCrown）。 */
+    public interface CrownHandler {
+        void onCrownCompose(float notches);
+    }
+
+    public CrownHandler crownHandler;
+
     /** Compose 页面在系统权限 / 设置返回后的刷新钩子（文件页、音乐页用）。 */
     public Runnable composeRefresh;
 
@@ -809,7 +816,8 @@ public class RootView extends View {
         if (Math.abs(crownAcc) > 1f) crownAcc = 0f;
 
         crownSteps += Math.abs(steps);
-        current.onCrown(steps);
+        if (crownHandler != null && !canvasScreen()) crownHandler.onCrownCompose(steps);
+        else current.onCrown(steps);
         invalidate();
     }
 

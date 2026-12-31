@@ -126,13 +126,13 @@ class MainActivity : ComponentActivity() {
         // 表冠兜底：华为手表把旋转下发成方向键 / 音量键，先给画布宿主接一次。
         // Compose 页面由 Wear 列表自己处理表冠，这里不要抢。
         val r = legacyRoot
-        if (r != null && r.canvasScreen() && r.handleKeyEvent(event)) return true
+        if (r != null && (r.canvasScreen() || r.crownHandler != null) && r.handleKeyEvent(event)) return true
         return super.dispatchKeyEvent(event)
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         val r = legacyRoot
-        if (r != null && r.canvasScreen() && r.handleMotionEvent(ev)) return true
+        if (r != null && (r.canvasScreen() || r.crownHandler != null) && r.handleMotionEvent(ev)) return true
         return super.dispatchGenericMotionEvent(ev)
     }
 

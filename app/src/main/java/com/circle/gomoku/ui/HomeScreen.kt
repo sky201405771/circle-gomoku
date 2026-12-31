@@ -66,7 +66,7 @@ fun HomeScreen(newer: String, onOpen: (String) -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         ScalingLazyColumn(
             state = listState,

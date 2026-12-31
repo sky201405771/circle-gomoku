@@ -25,12 +25,13 @@ import com.circle.gomoku.TextScreen
 @Composable
 fun TextPage(root: RootView, screen: TextScreen) {
     BackHandler { root.onBack() }
+    val legacyTick = LocalLegacyTick.current
     val state = rememberScalingLazyListState()
 
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         ScalingLazyColumn(
             state = state,

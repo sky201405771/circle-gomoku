@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +27,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import com.circle.gomoku.AboutScreen as LegacyAbout
 import com.circle.gomoku.AppIcons
 import com.circle.gomoku.AutoUpdate
+import com.circle.gomoku.Bg
 import com.circle.gomoku.BoardScreen
 import com.circle.gomoku.FilesScreen
 import com.circle.gomoku.HomeScreen as LegacyHome
@@ -111,7 +113,7 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(if (Bg.has(false)) Color.Transparent else MaterialTheme.colorScheme.background),
     ) {
         // 逻辑宿主常驻但始终不可见：屏幕尺寸、传感器、post 回调与文件选择仍挂在它身上。
         // 界面已经全部由 Compose 绘制，它只负责承载旧逻辑对象。
@@ -123,6 +125,20 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
             },
         )
 
+        // 自定义背景图层：Bg 是旧的静态位图缓存，靠 tick 触发重绘
+        if (Bg.has(false)) {
+            Canvas(Modifier.fillMaxSize()) {
+                if (stamp >= 0) {
+                    drawIntoCanvas { canvas ->
+                        Bg.draw(canvas.nativeCanvas, false, size.width, size.height)
+                    }
+                }
+            }
+        }
+
+        val bgOn = Bg.has(false)
+        val pageBg = if (bgOn) Color.Transparent else MaterialTheme.colorScheme.background
+        CompositionLocalProvider(LocalLegacyTick provides stamp, LocalPageBg provides pageBg) {
         if (!canvas) {
             when {
                 screen == null || screen is LegacyHome -> {
@@ -164,6 +180,7 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
             }
         }
 
+        }
         if (stamp < 0) return@Box
     }
 }

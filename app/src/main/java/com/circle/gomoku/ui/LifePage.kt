@@ -2,6 +2,7 @@ package com.circle.gomoku.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,6 +22,8 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -46,6 +49,7 @@ import com.circle.gomoku.Sfx
 import com.circle.gomoku.T
 import com.circle.gomoku.Talent
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.max
 import kotlin.math.min
 import java.util.Random
@@ -269,6 +273,16 @@ fun LifePage(root: RootView, route: RouteLife) {
         }
     }
 
+    // 表冠：滚动人生日志
+    val scope = rememberCoroutineScope()
+    DisposableEffect(route) {
+        val h = RootView.CrownHandler { n ->
+            if (hold.phase == PH_LIFE) scope.launch { listState.scrollBy(-n * 48f) }
+        }
+        root.crownHandler = h
+        onDispose { if (root.crownHandler === h) root.crownHandler = null }
+    }
+
     BackHandler {
         when (hold.phase) {
             PH_POINT -> {
@@ -286,7 +300,7 @@ fun LifePage(root: RootView, route: RouteLife) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         Column(
             Modifier

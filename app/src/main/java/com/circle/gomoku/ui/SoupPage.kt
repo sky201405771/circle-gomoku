@@ -74,7 +74,7 @@ fun SoupPage(root: RootView, route: RouteSoup) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(LocalPageBg.current),
     ) {
         Column(Modifier.fillMaxSize()) {
             // 顶部：题号 / 已读数
