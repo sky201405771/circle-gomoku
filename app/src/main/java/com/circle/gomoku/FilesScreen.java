@@ -276,11 +276,11 @@ public class FilesScreen extends ListScreen {
                     return;
                 }
                 Music.play(app.getContext(), i);
-                app.push(new PlayerScreen(app));
+                app.push(new RoutePlayer(app));
                 break;
             }
             case FileUtil.IMAGE:
-                app.push(new ImageScreen(app, f));
+                app.push(new RouteImage(app, f));
                 break;
             case FileUtil.TEXT: {
                 String s = FileUtil.readText(f, 256 * 1024);

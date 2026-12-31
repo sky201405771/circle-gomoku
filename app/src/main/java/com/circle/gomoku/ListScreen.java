@@ -25,6 +25,12 @@ public class ListScreen extends Screen {
         items.clear();
         build();
         layoutItems();
+        app.notifyUi();
+    }
+
+    /** Compose 渲染器读取的条目列表（旧画布布局不再参与）。 */
+    public java.util.List<Btn> navItems() {
+        return items;
     }
 
     @Override

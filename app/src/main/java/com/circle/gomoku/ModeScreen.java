@@ -26,7 +26,7 @@ public class ModeScreen extends ListScreen {
             }
             add("玩法说明", AppIcons.INFO, () -> app.push(new TextScreen(app, Games.name(gid) + " · 规则", tutorial(gid))));
         } else if (Games.P2048.equals(gid)) {
-            add("开始挑战", AppIcons.TILE, () -> app.push(new Screen2048(app)))
+            add("开始挑战", AppIcons.TILE, () -> app.push(new Route2048(app)))
                     .value(Settings.board2048 + "×" + Settings.board2048);
             add("棋盘规格", AppIcons.GRID, () -> {
                 int n = Settings.board2048;
@@ -37,12 +37,12 @@ public class ModeScreen extends ListScreen {
             }).value(Settings.board2048 + "×" + Settings.board2048);
             add("玩法说明", AppIcons.INFO, () -> app.push(new TextScreen(app, "2048 · 规则", tutorial(gid))));
         } else if (Games.POOL.equals(gid)) {
-            add("开始一局", AppIcons.POOL, () -> app.push(new PoolScreen(app)))
+            add("开始一局", AppIcons.POOL, () -> app.push(new RoutePool(app)))
                     .value(Store.getInt("bestPool", 0) > 0
                             ? "最少 " + Store.getInt("bestPool", 0) + " 杆" : "还没清过台");
             add("玩法说明", AppIcons.INFO, () -> app.push(new TextScreen(app, "台球 · 玩法", tutorial(gid))));
         } else if (Games.SOUP.equals(gid)) {
-            add("开始读汤", AppIcons.SOUP, () -> app.push(new SoupScreen(app)))
+            add("开始读汤", AppIcons.SOUP, () -> app.push(new RouteSoup(app)))
                     .value(Soup.seenCount() + "/" + Soup.count() + " 已读");
             add("玩法说明", AppIcons.INFO, () -> app.push(new TextScreen(app, "海龟汤 · 玩法", tutorial(gid))));
             add("清空阅读记录", AppIcons.REFRESH, () -> {
@@ -57,8 +57,8 @@ public class ModeScreen extends ListScreen {
                 }
             });
         } else {
-            add("开始新的一生", AppIcons.LIFE, () -> app.push(new LifeScreen(app, false)));
-            add("开挂模式", AppIcons.SPARK, () -> app.push(new LifeScreen(app, true)))
+            add("开始新的一生", AppIcons.LIFE, () -> app.push(new RouteLife(app, false)));
+            add("开挂模式", AppIcons.SPARK, () -> app.push(new RouteLife(app, true)))
                     .sub("100 点属性 · 全天赋");
             add("玩法说明", AppIcons.INFO, () -> app.push(new TextScreen(app, "人生重开 · 玩法", tutorial(gid))));
         }

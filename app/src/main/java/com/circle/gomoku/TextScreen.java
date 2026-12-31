@@ -9,6 +9,11 @@ import java.util.ArrayList;
 public class TextScreen extends Screen {
 
     private final String body;
+
+    /** Compose 文本页读取正文。 */
+    public String bodyText() {
+        return body;
+    }
     private ArrayList<String> lines = new ArrayList<>();
     private float cachedW = -1;
     private float lineH;

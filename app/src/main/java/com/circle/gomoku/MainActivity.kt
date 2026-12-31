@@ -32,9 +32,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    /** 当前正在显示的旧版画布宿主，没有时为空。 */
+    /** 页面栈宿主：旧逻辑的 push/pop 与传感器都在它身上，Compose 只读它的当前页。 */
     @Volatile
     var legacyRoot: RootView? = null
+
+    /** 与 [legacyRoot] 相同的对象，非空语义；Compose 侧用它驱动导航。 */
+    lateinit var root: RootView
+        private set
 
     private var pickingBoard = false
 
@@ -69,9 +73,15 @@ class MainActivity : ComponentActivity() {
         Music.init(this)
         Theme.apply()
 
+        // 页面栈宿主：Compose 外壳常驻挂载它，列表/设置等页面改由 Compose 渲染，
+        // 棋盘等自绘盘面仍由它绘制。关掉旧转场，避免动画在不可见视图上卡住返回。
+        root = RootView(this).also {
+            it.animations = false
+            legacyRoot = it
+        }
         setContent {
             QiyiTheme {
-                QiyiApp(this)
+                QiyiApp(this, root)
             }
         }
         // 必须等 setContent 之后：API 30+ 的 window.insetsController 依赖已创建的 DecorView
@@ -113,15 +123,16 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        // 表冠兜底：华为手表把旋转下发成方向键 / 音量键，先给画布宿主接一次
+        // 表冠兜底：华为手表把旋转下发成方向键 / 音量键，先给画布宿主接一次。
+        // Compose 页面由 Wear 列表自己处理表冠，这里不要抢。
         val r = legacyRoot
-        if (r != null && r.handleKeyEvent(event)) return true
+        if (r != null && r.canvasScreen() && r.handleKeyEvent(event)) return true
         return super.dispatchKeyEvent(event)
     }
 
     override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
         val r = legacyRoot
-        if (r != null && r.handleMotionEvent(ev)) return true
+        if (r != null && r.canvasScreen() && r.handleMotionEvent(ev)) return true
         return super.dispatchGenericMotionEvent(ev)
     }
 

@@ -63,7 +63,7 @@ fun AboutScreen(activity: MainActivity, onBack: () -> Unit) {
         ScalingLazyColumn(
             state = rememberScalingLazyListState(),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 30.dp, bottom = 30.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 30.dp, bottom = 46.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = AutoCenteringParams(itemIndex = 0),
         ) {
@@ -146,5 +146,11 @@ fun AboutScreen(activity: MainActivity, onBack: () -> Unit) {
             }
         }
         TimeText(modifier = Modifier.align(Alignment.TopCenter))
+        BackPill(
+            onClick = onBack,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 5.dp),
+        )
     }
 }

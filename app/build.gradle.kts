@@ -14,8 +14,8 @@ android {
         applicationId = "com.circle.gomoku"
         minSdk = 25
         targetSdk = 36
-        versionCode = 91
-        versionName = "9.0.1"
+        versionCode = 92
+        versionName = "9.0.2"
     }
 
     compileOptions {

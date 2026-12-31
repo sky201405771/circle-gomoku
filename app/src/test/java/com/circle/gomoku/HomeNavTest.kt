@@ -4,6 +4,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,11 +20,21 @@ class HomeNavTest {
     val rule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun opensLegacyGomoku() {
+    fun opensModePageInComposeAndBackReturnsHome() {
         rule.waitForIdle()
         rule.onNodeWithText("五子棋").performClick()
         rule.waitForIdle()
-        assertNotNull("点五子棋后应进入画布宿主", rule.activity.legacyRoot)
-    }
 
+        // 下一级菜单由 Compose 渲染（旧的列表页数据，新的 Wear 组件）
+        assertNotNull("页面栈应压入模式选择页", rule.activity.legacyRoot)
+        rule.onNodeWithText("选择对局方式").assertExists()
+        rule.onNodeWithText("人机对战").assertExists()
+
+        // 返回键 / 右滑返回回到首页
+        rule.activity.onBackPressedDispatcher.onBackPressed()
+        rule.waitForIdle()
+        rule.onNodeWithText("选择对局方式").assertDoesNotExist()
+        rule.onNodeWithText("五子棋").assertExists()
+        assertTrue("返回后应停在首页", rule.activity.legacyRoot!!.depth() == 1)
+    }
 }

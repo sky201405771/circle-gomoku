@@ -1,50 +1,79 @@
 package com.circle.gomoku.ui
 
-import android.app.Activity
+import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.runtime.DisposableEffect
-import kotlinx.coroutines.delay
+import androidx.wear.compose.material3.MaterialTheme
+import com.circle.gomoku.AboutScreen as LegacyAbout
 import com.circle.gomoku.AppIcons
 import com.circle.gomoku.AutoUpdate
+import com.circle.gomoku.BoardScreen
 import com.circle.gomoku.FilesScreen
+import com.circle.gomoku.HomeScreen as LegacyHome
+import com.circle.gomoku.ListScreen
 import com.circle.gomoku.MainActivity
 import com.circle.gomoku.MazeScreen
 import com.circle.gomoku.MinesScreen
 import com.circle.gomoku.ModeScreen
 import com.circle.gomoku.MusicScreen
 import com.circle.gomoku.RootView
-import com.circle.gomoku.Screen
+import com.circle.gomoku.Route2048
+import com.circle.gomoku.RouteMines
+import com.circle.gomoku.RouteSoup
+import com.circle.gomoku.RoutePool
+import com.circle.gomoku.RouteMaze
+import com.circle.gomoku.RoutePlayer
+import com.circle.gomoku.RouteImage
+import com.circle.gomoku.RouteFiles
+import com.circle.gomoku.RouteLife
 import com.circle.gomoku.SettingsScreen
 import com.circle.gomoku.StatsScreen
+import com.circle.gomoku.TextScreen
 import com.circle.gomoku.UpdateScreen
+import kotlinx.coroutines.delay
 
-/** 顶层路由：首页 / 关于是本轮 Compose 页面，其余按 id 交给画布宿主过渡。 */
-sealed interface QRoute {
-    data object Home : QRoute
-    data object About : QRoute
-    data class Legacy(val id: String) : QRoute
-}
-
+/**
+ * 顶层界面：页面栈仍由 [RootView] 保管（旧逻辑里的 push / pop / 返回 / 存档全部复用），
+ * Compose 只负责把「当前页」画出来。
+ *
+ * - 首页、关于：Compose 原生页面
+ * - 列表 / 设置 / 模式选择 / 规则说明：Compose 渲染 [ListScreen] 与 [TextScreen] 的数据
+ * - 棋盘与游戏盘面：暂时仍由自绘画布呈现；[RootView] 常驻，尺寸、传感器与文件选择回调不受影响
+ */
 @Composable
-fun QiyiApp(activity: MainActivity) {
-    var route by remember { mutableStateOf<QRoute>(QRoute.Home) }
+fun QiyiApp(activity: MainActivity, root: RootView) {
+    var tick by remember { mutableIntStateOf(0) }
+    var about by remember { mutableStateOf(false) }
     var newer by remember { mutableStateOf("") }
+
+    DisposableEffect(root) {
+        root.uiListener = Runnable {
+            tick++
+            newer = AutoUpdate.newer(activity)
+            val cur = root.current
+            if (cur == null || cur is LegacyHome) about = false
+        }
+        onDispose { root.uiListener = null }
+    }
 
     // 自动检测新版本：静默一次，只提示不强制；不下载、不安装
     LaunchedEffect(Unit) {
@@ -58,62 +87,100 @@ fun QiyiApp(activity: MainActivity) {
                         Toast.LENGTH_SHORT,
                     ).show()
                 }
-                newer = AutoUpdate.newer(activity)
             }
         })
-    }
-    LaunchedEffect(route) {
         newer = AutoUpdate.newer(activity)
+        tick++
     }
 
-    when (val r = route) {
-        is QRoute.Home -> HomeScreen(newer = newer, onOpen = { id ->
-            route = if (id == "about") QRoute.About else QRoute.Legacy(id)
-        })
-
-        is QRoute.About -> AboutScreen(activity) { route = QRoute.Home }
-
-        is QRoute.Legacy -> LegacyHost(activity, r.id) { route = QRoute.Home }
+    // 旧页面里的 app.toast(...) 统一用系统提示显示，避免两套提示系统打架
+    LaunchedEffect(root.toastSeq) {
+        if (root.toastSeq > 0) {
+            Toast.makeText(activity, root.lastToastText, Toast.LENGTH_SHORT).show()
+        }
     }
-}
 
-/**
- * 旧版自绘画布的过渡宿主：Compose 负责导航、返回键与主题，画面仍由 [RootView] 绘制。
- * 每个入口迁移成 Compose 页面后，就从这个 when 里删掉一行。
- */
-@Composable
-private fun LegacyHost(activity: MainActivity, id: String, onBack: () -> Unit) {
-    val holder = remember { mutableStateOf<RootView?>(null) }
-    BackHandler {
-        val r = holder.value
-        if (r == null || !r.onBack()) onBack()
-    }
-    AndroidView(
-        modifier = Modifier.fillMaxSize(),
-        factory = { ctx ->
-            RootView(ctx).also { r ->
-                r.animations = false
-                r.resetTo(makeLegacyScreen(r, id))
-                r.skipTransition()
-                holder.value = r
-                activity.legacyRoot = r
+    // 读一下 tick 订阅重组：root.current / items 不是 State，靠这次读取让整页重新取数。
+    val stamp = tick
+    val screen = root.current
+    val canvas = root.canvasScreen()
+
+    // 兜底返回：放在页面内容之前注册，页面自己的 BackHandler 会优先接住。
+    BackHandler(enabled = !about && root.depth() > 1) { root.onBack() }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+        // 逻辑宿主常驻但始终不可见：屏幕尺寸、传感器、post 回调与文件选择仍挂在它身上。
+        // 界面已经全部由 Compose 绘制，它只负责承载旧逻辑对象。
+        AndroidView(
+            modifier = Modifier.fillMaxSize(),
+            factory = { root },
+            update = { v ->
+                v.visibility = View.INVISIBLE
+            },
+        )
+
+        if (!canvas) {
+            when {
+                screen == null || screen is LegacyHome -> {
+                    if (about) {
+                        AboutScreen(activity) { about = false }
+                    } else {
+                        HomeScreen(newer = newer) { id ->
+                            if (id == "about") about = true
+                            else open(root, id)
+                        }
+                    }
+                }
+
+                screen is LegacyAbout -> AboutScreen(activity) { root.onBack() }
+
+                screen is ListScreen -> key(screen) { ListPage(root, screen) }
+
+                screen is TextScreen -> key(screen) { TextPage(root, screen) }
+
+                screen is BoardScreen -> key(screen) { BoardPage(root, screen) }
+
+                screen is Route2048 -> key(screen) { Game2048Page(root, screen) }
+
+                screen is RouteMines -> key(screen) { MinesPage(root, screen) }
+
+                screen is RouteSoup -> key(screen) { SoupPage(root, screen) }
+
+                screen is RoutePool -> key(screen) { PoolPage(root, screen) }
+
+                screen is RouteMaze -> key(screen) { MazePage(root, screen) }
+
+                screen is RoutePlayer -> key(screen) { PlayerPage(root, screen) }
+
+                screen is RouteImage -> key(screen) { ImagePage(root, screen) }
+
+                screen is RouteFiles -> key(screen) { FilesPage(root, screen) }
+
+                screen is RouteLife -> key(screen) { LifePage(root, screen) }
             }
-        },
-    )
-    DisposableEffect(Unit) {
-        onDispose { activity.legacyRoot = null }
+        }
+
+        if (stamp < 0) return@Box
     }
 }
 
-private fun makeLegacyScreen(r: RootView, id: String): Screen = when (id) {
-    "mines" -> MinesScreen(r)
-    "maze" -> MazeScreen(r)
-    "music" -> MusicScreen(r)
-    "files" -> FilesScreen(r)
-    "update" -> UpdateScreen(r)
-    "stats" -> StatsScreen(r)
-    "settings" -> SettingsScreen(r)
-    else -> ModeScreen(r, id)
+/** 首页入口：全部复用旧页面对象（菜单、开关、难度这些逻辑都还在原处）。 */
+private fun open(root: RootView, id: String) {
+    val s = when (id) {
+        "mines" -> RouteMines(root)
+        "maze" -> RouteMaze(root)
+        "music" -> MusicScreen(root)
+        "files" -> RouteFiles(root)
+        "update" -> UpdateScreen(root)
+        "stats" -> StatsScreen(root)
+        "settings" -> SettingsScreen(root)
+        else -> ModeScreen(root, id)
+    }
+    root.push(s)
 }
 
 /** 把旧图标集画到 Compose 画布上，保持全应用一套线性图标。 */
@@ -132,7 +199,3 @@ fun QiyiIcon(type: Int, tint: Color, modifier: Modifier = Modifier) {
         }
     }
 }
-
-/** 兼容旧签名：某些老代码把画布尺寸以 Compose Size 传进来。 */
-@Suppress("unused")
-private fun iconSize(s: Size): Float = minOf(s.width, s.height)

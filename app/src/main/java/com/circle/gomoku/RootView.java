@@ -161,18 +161,17 @@ public class RootView extends View {
         }
     }
 
-    /** 尽量把系统右滑返回手势挡在应用外（Wear 上表现为"右滑退出"）。 */
+    /**
+     * 旧版曾把四边都设为系统手势排除区，用来自己接管右滑返回。
+     * 现在整机由 Compose 宿主处理返回：系统右滑交回 Activity → BackHandler → onBack()，
+     * 这样新页面（列表 / 文本 / 棋盘）和旧画布页面的返回行为完全一致。
+     */
     private void applyGestureExclusion() {
-        if (Build.VERSION.SDK_INT < 29) return;
-        try {
-            List<Rect> list = new ArrayList<>();
-            int bh = (int) Math.min(getHeight(), T.dp(200));
-            list.add(new Rect(0, 0, getWidth(), bh));
-            list.add(new Rect(0, getHeight() - bh, getWidth(), getHeight()));
-            list.add(new Rect(0, 0, (int) T.dp(48), getHeight()));
-            list.add(new Rect(getWidth() - (int) T.dp(48), 0, getWidth(), getHeight()));
-            setSystemGestureExclusionRects(list);
-        } catch (Throwable ignored) {
+        if (Build.VERSION.SDK_INT >= 29) {
+            try {
+                setSystemGestureExclusionRects(new ArrayList<Rect>());
+            } catch (Throwable ignored) {
+            }
         }
     }
 
@@ -213,6 +212,44 @@ public class RootView extends View {
 
     /** 页面转场总开关；无障碍 / 省电可由用户关掉（设置里的「简洁」档）。 */
     public boolean animations = true;
+
+    // ---------------- Compose 宿主桥接 ----------------
+
+    /** Compose 层监听：页面栈、提示、条目数据变化时回调，触发重组。 */
+    public Runnable uiListener;
+
+    /** Compose 页面在系统权限 / 设置返回后的刷新钩子（文件页、音乐页用）。 */
+    public Runnable composeRefresh;
+
+    /** 每次 toast 自增，Compose 用它判断有没有新提示要弹。 */
+    public long toastSeq = 0;
+
+    /** 最近一次提示文案（Compose 侧读取后交给系统 Toast 显示）。 */
+    public String lastToastText = "";
+
+    /** 栈深度：1 表示停在首页。 */
+    public int depth() {
+        return stack.size();
+    }
+
+    /**
+     * 当前页是否仍由自绘画布呈现。列表 / 文本 / 关于已经迁到 Compose，
+     * 其余（棋盘、扫雷、迷宫、2048、台球、海龟汤、人生重开、播放器…）暂时保留画布。
+     */
+    public boolean canvasScreen() {
+        Screen s = current;
+        return s != null
+                && !(s instanceof ListScreen)
+                && !(s instanceof TextScreen)
+                && !(s instanceof BoardScreen)
+                && !(s instanceof RouteScreen)
+                && !(s instanceof AboutScreen);
+    }
+
+    /** 通知界面层刷新（Compose 宿主已接管绘制，旧的 invalidate 对列表页不再可见）。 */
+    public void notifyUi() {
+        if (uiListener != null) uiListener.run();
+    }
 
     /** 「简洁」动效档下不做转场，直接切换（省电，也照顾不喜欢动画的人）。 */
     private boolean motionOn() {
@@ -268,6 +305,7 @@ public class RootView extends View {
         current = s;
         current.onShow();
         invalidate();
+        notifyUi();
     }
 
     public void push(Screen s) {
@@ -293,6 +331,7 @@ public class RootView extends View {
         endTransition();
         if (old != s) old.release();
         invalidate();
+        notifyUi();
     }
 
     public void pop() {
@@ -309,6 +348,7 @@ public class RootView extends View {
         }
         swipeLead = 0f;
         invalidate();
+        notifyUi();
     }
 
     public void popToRoot() {
@@ -327,6 +367,7 @@ public class RootView extends View {
             old.release();
         }
         invalidate();
+        notifyUi();
     }
 
     public void resetTo(Screen s) {
@@ -342,12 +383,16 @@ public class RootView extends View {
             if (old != null && old != s) old.release();
         }
         invalidate();
+        notifyUi();
     }
 
     public void toast(String msg) {
         toastText = msg;
         toastAt = System.currentTimeMillis();
+        lastToastText = msg;
+        toastSeq++;
         invalidate();
+        notifyUi();
     }
 
     /** 退出应用：正常是 Activity 就 finish；预览/测试环境里退回栈底。 */
@@ -384,13 +429,19 @@ public class RootView extends View {
         Theme.apply();
         Bg.load(getContext());
         if (current != null) current.onExternal();
+        if (composeRefresh != null) composeRefresh.run();
         invalidate();
     }
 
     /** 权限对话框关闭后手动刷新当前页（这条路径不一定会走 onResume）。 */
     public void refreshCurrent() {
-        if (current != null) current.onExternal();
+        if (current != null) {
+            current.onExternal();
+            current.rebuild();
+        }
+        if (composeRefresh != null) composeRefresh.run();
         invalidate();
+        notifyUi();
     }
 
     /**
@@ -428,6 +479,7 @@ public class RootView extends View {
         Bg.load(getContext());
         if (current != null) current.rebuild();
         invalidate();
+        notifyUi();
     }
 
     @Override

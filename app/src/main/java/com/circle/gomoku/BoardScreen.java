@@ -13,26 +13,26 @@ import java.util.concurrent.Executors;
 /** 棋类对局页：五子棋 / 围棋 / 象棋 / 井字棋。 */
 public class BoardScreen extends Screen {
 
-    private final String gid;
-    private final String mode;          // ai / pvp
-    private final Board board;
-    private final int humanColor;
+    public final String gid;
+    public final String mode;          // ai / pvp
+    public final Board board;
+    public final int humanColor;
 
-    private boolean hosted = false;
-    private boolean thinking = false;
-    private boolean recorded = false;
-    private boolean showResult = false;
-    private int session = 0;
+    public boolean hosted = false;
+    public boolean thinking = false;
+    public boolean recorded = false;
+    public boolean showResult = false;
+    public int session = 0;
 
-    private long t0 = System.currentTimeMillis();
-    private long tEnd = 0;
+    public long t0 = System.currentTimeMillis();
+    public long tEnd = 0;
 
-    private int hintX = -1, hintY = -1;
-    private long hintAt = 0;
+    public int hintX = -1, hintY = -1;
+    public long hintAt = 0;
 
-    private int deltaPts = 0;
-    private String endTitle = "";
-    private String endSub = "";
+    public int deltaPts = 0;
+    public String endTitle = "";
+    public String endSub = "";
 
     private final Handler H = new Handler(Looper.getMainLooper());
     private static final ExecutorService AI_POOL = Executors.newSingleThreadExecutor();
@@ -63,8 +63,8 @@ public class BoardScreen extends Screen {
     private boolean panning = false, moved = false;
     private float downX, downY, lastX, lastY;
     private int pressKind = 0;            // 1 返回 2 缩放 3 控制栏 4 棋盘
-    private int pendingX = -1, pendingY = -1;
-    private long pendingAt = 0;
+    public int pendingX = -1, pendingY = -1;
+    public long pendingAt = 0;
     private final RectF overlayA = new RectF(), overlayB = new RectF();
 
     // ---- 长按缩放键弹出的缩放面板 ----
@@ -114,7 +114,7 @@ public class BoardScreen extends Screen {
         }
     }
 
-    private boolean isAiGame() {
+    public boolean isAiGame() {
         return "ai".equals(mode);
     }
 
@@ -216,14 +216,14 @@ public class BoardScreen extends Screen {
 
     // ---------------- 状态 ----------------
 
-    private boolean humanTurn() {
+    public boolean humanTurn() {
         if (board.over) return false;
         if (!isAiGame()) return true;
         if (hosted) return false;
         return board.turn == humanColor;
     }
 
-    private String statusText() {
+    public String statusText() {
         if (pendingX >= 0 && pendingY >= 0) {
             if (System.currentTimeMillis() - pendingAt < 4000) return "再点一次确认落子";
             pendingX = pendingY = -1;
@@ -241,7 +241,7 @@ public class BoardScreen extends Screen {
         return "AI 回合 · " + board.sideName(board.turn) + extra;
     }
 
-    private String timeText() {
+    public String timeText() {
         long end = tEnd > 0 ? tEnd : System.currentTimeMillis();
         long s = Math.max(0, (end - t0) / 1000);
         return String.format("%02d:%02d", s / 60, s % 60);
@@ -249,7 +249,7 @@ public class BoardScreen extends Screen {
 
     // ---------------- 流程 ----------------
 
-    private void afterMove() {
+    public void afterMove() {
         invalidate();
         saveLive();
         if (board.over) {
@@ -261,12 +261,12 @@ public class BoardScreen extends Screen {
         }
     }
 
-    private void scheduleAI(long delay) {
+    public void scheduleAI(long delay) {
         H.removeCallbacks(aiRunnable);
         H.postDelayed(aiRunnable, delay);
     }
 
-    private void aiStep() {
+    public void aiStep() {
         if (board.over || thinking) return;
         if (!isAiGame()) return;
         if (!(board.turn != humanColor || hosted)) return;
@@ -304,7 +304,7 @@ public class BoardScreen extends Screen {
         invalidate();
     }
 
-    private void endGame() {
+    public void endGame() {
         tEnd = System.currentTimeMillis();
         H.removeCallbacks(aiRunnable);
         showResult = true;
@@ -355,7 +355,7 @@ public class BoardScreen extends Screen {
         return ok;
     }
 
-    private void undo() {
+    public void undo() {
         if (thinking) {
             app.toast("AI 思考中，请稍候");
             return;
@@ -379,7 +379,7 @@ public class BoardScreen extends Screen {
         Sfx.tap();
     }
 
-    private void hint() {
+    public void hint() {
         if (thinking) return;
         if (board.over) return;
         if (!humanTurn()) {
@@ -426,7 +426,7 @@ public class BoardScreen extends Screen {
         invalidate();
     }
 
-    private void pass() {
+    public void pass() {
         if (!(board instanceof GoBoard) || board.over || thinking) return;
         session++;
         H.removeCallbacks(aiRunnable);
@@ -434,7 +434,7 @@ public class BoardScreen extends Screen {
         afterMove();
     }
 
-    private void toggleHost() {
+    public void toggleHost() {
         if (!isAiGame()) {
             app.toast("双人对战不支持托管");
             return;
@@ -446,8 +446,19 @@ public class BoardScreen extends Screen {
         invalidate();
     }
 
-    private void reset() {
-        if (confirmTwice("reset")) {
+    /** 结果弹层里的「再来一局」：跳过二次确认直接开新局。 */
+    public void restartNow() {
+        showResult = false;
+        doReset();
+    }
+
+    public void reset() {
+        if (confirmTwice("reset")) doReset();
+        else app.toast("再点一次以重开");
+    }
+
+    private void doReset() {
+        {
             session++;
             H.removeCallbacks(aiRunnable);
             thinking = false;
@@ -465,9 +476,18 @@ public class BoardScreen extends Screen {
             if (isAiGame() && board.turn != humanColor) scheduleAI(500);
             Sfx.tap();
             invalidate();
-        } else {
-            app.toast("再点一次以重开");
         }
+    }
+
+    /** 结果弹层里的「返回」。 */
+    public void leave() {
+        app.pop();
+    }
+
+    @Override
+    protected void invalidate() {
+        super.invalidate();
+        app.notifyUi();
     }
 
     // ---------------- 交互 ----------------
@@ -624,7 +644,7 @@ public class BoardScreen extends Screen {
     }
 
     /** 落子前的二次确认：同一格 4 秒内点两次才落下。 */
-    private void tapCell(int gx, int gy) {
+    public void tapCell(int gx, int gy) {
         // 手势开着时手指点了棋盘：光标也跟着挪过去，之后手腕倾斜以这一格为原点
         if (gestureOn) {
             gsX = gx;
