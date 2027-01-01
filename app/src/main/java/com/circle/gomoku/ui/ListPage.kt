@@ -74,6 +74,7 @@ fun ListPage(root: RootView, screen: ListScreen) {
                 }
             }
         }
+        ScalingScrollBar(state)
         TimeText(modifier = Modifier.align(Alignment.TopCenter))
         BackPill(
             onClick = { root.onBack() },
@@ -100,42 +101,26 @@ private fun NoteRow(text: String) {
 @Composable
 private fun SliderRow(b: Screen.Btn, after: () -> Unit) {
     var cur by remember(b) { mutableStateOf(b.sVal) }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(
-                text = b.text,
-                style = MaterialTheme.typography.bodySmall,
-                color = if (b.enabled) MaterialTheme.colorScheme.onSurfaceVariant
-                else MaterialTheme.colorScheme.outline,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                text = "${cur.roundToInt()}${b.unit}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Slider(
+    Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
+        LegacySlider(
             value = cur,
-            onValueChange = { v: Float ->
-                val nv = v.roundToInt().toFloat()
-                cur = nv
-                b.sVal = nv
-                b.onChange?.run()
-                b.onRelease?.run()
-                after()
-            },
-            modifier = Modifier.fillMaxWidth(),
-            steps = 0,
-            enabled = b.enabled,
             valueRange = b.sMin..b.sMax,
+            enabled = b.enabled,
+            label = b.text,
+            unit = b.unit,
+            modifier = Modifier.fillMaxWidth(),
+            onValueChange = { v ->
+                val nv = v.roundToInt().toFloat()
+                if (nv != cur) {
+                    cur = nv
+                    b.sVal = nv
+                    b.onChange?.run()
+                    after()
+                }
+            },
+            onRelease = { b.onRelease?.run(); after() },
         )
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(2.dp))
     }
 }
 

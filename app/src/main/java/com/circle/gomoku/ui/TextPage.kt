@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.AutoCenteringParams
 import androidx.wear.compose.foundation.lazy.ScalingLazyColumn
+import androidx.wear.compose.foundation.lazy.items
 import androidx.wear.compose.foundation.lazy.rememberScalingLazyListState
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -41,9 +42,10 @@ fun TextPage(root: RootView, screen: TextScreen) {
             autoCentering = AutoCenteringParams(itemIndex = 0),
         ) {
             item(key = "header") { ListHeader(screen.title, screen.subtitle) }
-            item(key = "body") {
+            val lines = screen.bodyText().split("\n")
+            items(lines.size, key = { "p$it" }) { i ->
                 Text(
-                    text = screen.bodyText(),
+                    text = lines[i].ifEmpty { " " },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
@@ -52,6 +54,7 @@ fun TextPage(root: RootView, screen: TextScreen) {
                 )
             }
         }
+        ScalingScrollBar(state)
         TimeText(modifier = Modifier.align(Alignment.TopCenter))
         BackPill(
             onClick = { root.onBack() },

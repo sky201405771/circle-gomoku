@@ -248,6 +248,9 @@ fun MazePage(root: RootView, route: RouteMaze) {
             .background(LocalPageBg.current),
     ) {
         if (hold.calib) {
+            // 订阅帧循环的 rev：否则校准页不重组，水平仪/进度环不动、点跳过也没反应
+            val calStamp = rev
+            if (calStamp < 0) return@Box
             // 校准页：水平仪 + 进度环 + 跳过
             Box(
                 Modifier.fillMaxSize(),

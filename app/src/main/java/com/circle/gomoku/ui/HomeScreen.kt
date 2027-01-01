@@ -109,6 +109,7 @@ fun HomeScreen(newer: String, onOpen: (String) -> Unit) {
                 }
             }
         }
+        ScalingScrollBar(listState)
         TimeText(modifier = Modifier.align(Alignment.TopCenter))
     }
 

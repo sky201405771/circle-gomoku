@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -44,6 +45,8 @@ import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -137,7 +140,7 @@ fun PoolPage(root: RootView, route: RoutePool) {
             .fillMaxSize()
             .background(LocalPageBg.current),
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(bottom = 58.dp)) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -368,32 +371,31 @@ fun PoolPage(root: RootView, route: RoutePool) {
                 }
             }
 
-            // 底栏：返回 / 重开 / 玩法
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 5.dp, end = 5.dp, top = 2.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
+        }
+
+        // 底栏沿圆弧摆，圆屏边角不裁切
+        BottomArcBar(
+            count = 3,
+            modifier = Modifier.fillMaxSize(),
+            inset = 30.dp,
+            spreadDeg = 48f,
+        ) { i ->
+            when (i) {
+                0 -> Box(
                     Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable { root.onBack() },
+                        .clickable { root.onBack() }
+                        .semantics { contentDescription = "返回" },
                     contentAlignment = Alignment.Center,
                 ) {
                     LegacyGlyph(T.Icons.BACK, MaterialTheme.colorScheme.onSurface, Modifier.size(13.dp))
                 }
-                PoolBtn("重开", Modifier.weight(1f)) {
-                    if (g.shots > 0 && !g.won) {
-                        askRestart = true
-                    } else {
-                        restart()
-                    }
+                1 -> PoolBtn("重开", Modifier.width(44.dp)) {
+                    if (g.shots > 0 && !g.won) askRestart = true else restart()
                 }
-                PoolBtn("玩法", Modifier.weight(1f)) {
+                else -> PoolBtn("玩法", Modifier.width(44.dp)) {
                     root.push(TextScreen(root, "台球 · 玩法", Rules.pool()))
                 }
             }

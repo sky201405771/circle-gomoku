@@ -337,10 +337,10 @@ fun BoardPage(root: RootView, bs: BoardScreen) {
             val hPx = constraints.maxHeight.toFloat()
             val minPx = min(wPx, hPx)
             val round = Settings.roundScreen && abs(wPx - hPx) <= max(wPx, hPx) * 0.22f
-            val topReserve = with(density) { 44.dp.toPx() }
-            val bottomReserve = with(density) { 54.dp.toPx() }
+            val topReserve = with(density) { 40.dp.toPx() }
+            val bottomReserve = with(density) { 40.dp.toPx() }
             val side = (if (round) {
-                min(minPx * 0.72f, hPx - topReserve - bottomReserve)
+                min(minPx * 0.84f, hPx - topReserve - bottomReserve)
             } else {
                 min(wPx - with(density) { 24.dp.toPx() }, hPx - topReserve - with(density) { 50.dp.toPx() })
             }).coerceAtLeast(48f)
@@ -424,12 +424,7 @@ fun BoardPage(root: RootView, bs: BoardScreen) {
                     },
             ) {
                 val v = view
-                val rad = with(density) { 16.dp.toPx() }
-                val path = Path().apply {
-                    addRoundRect(RoundRect(Rect(area.left, area.top, area.right, area.bottom), CornerRadius(rad, rad)))
-                }
-                clipPath(path) {
-                    withTransform({
+                withTransform({
                         translate(v.pan.x, v.pan.y)
                         scale(v.zoom, v.zoom, pivot = Offset(cx, cy))
                     }) {
@@ -477,7 +472,6 @@ fun BoardPage(root: RootView, bs: BoardScreen) {
                                 }
                             }
                         }
-                    }
                 }
             }
 
@@ -647,11 +641,10 @@ fun BoardPage(root: RootView, bs: BoardScreen) {
                                 color = accent,
                             )
                             Spacer(Modifier.height(2.dp))
-                            Slider(
+                            LegacySlider(
                                 value = view.zoom,
-                                onValueChange = { setZoom(it, side) },
-                                steps = 0,
                                 valueRange = 1f..2.6f,
+                                onValueChange = { setZoom(it, side) },
                                 modifier = Modifier.width(120.dp),
                             )
                         }

@@ -90,9 +90,15 @@ class SwipeGlassTest {
         rule.runOnUiThread { root().push(AppearanceScreen(root())) }
         rule.waitForIdle()
         rule.onNodeWithText("外观与背景").assertExists()
-        for (i in 0 until 4) {
-            if (rule.onAllNodesWithText("毛玻璃卡片").fetchSemanticsNodes().isNotEmpty()) break
-            rule.onRoot().performTouchInput { swipeUp() }
+        // 滚到「毛玻璃卡片」落在可点区域（圆屏边缘的缩放项尺寸接近 0，点不到）
+        for (i in 0 until 40) {
+            val visible = rule.onAllNodesWithText("毛玻璃卡片").fetchSemanticsNodes()
+                .any { it.boundsInRoot.width > 50f && it.boundsInRoot.top >= 20f && it.boundsInRoot.bottom <= 175f }
+            if (visible) break
+            rule.onRoot().performTouchInput {
+                swipe(start = Offset(width * 0.5f, height * 0.72f),
+                    end = Offset(width * 0.5f, height * 0.52f), durationMillis = 120)
+            }
             rule.waitForIdle()
         }
         rule.onNodeWithText("毛玻璃卡片").performClick()

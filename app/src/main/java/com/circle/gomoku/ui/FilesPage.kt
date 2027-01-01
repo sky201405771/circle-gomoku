@@ -25,7 +25,10 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -96,6 +99,7 @@ fun FilesPage(root: RootView, route: RouteFiles) {
     val ctx = LocalContext.current
     val activity = ctx as? Activity
     val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
     val roots = remember { FileUtil.roots(ctx) }
 
     fun pickStart(): File {
@@ -461,6 +465,15 @@ fun FilesPage(root: RootView, route: RouteFiles) {
         onDispose { root.composeRefresh = null }
     }
 
+    // 表冠 / 滚轮滚动文件列表
+    DisposableEffect(route) {
+        val h = RootView.CrownHandler { n ->
+            scope.launch { listState.scrollBy(-n * 56f) }
+        }
+        root.crownHandler = h
+        onDispose { if (root.crownHandler === h) root.crownHandler = null }
+    }
+
     BackHandler {
         when {
             searchMode -> {
@@ -552,6 +565,7 @@ fun FilesPage(root: RootView, route: RouteFiles) {
                 }
 
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
@@ -568,8 +582,8 @@ fun FilesPage(root: RootView, route: RouteFiles) {
                             )
                         }
                     }
-                    items(files.size) { i ->
-                        val f = files[i]
+                    val snapshot = files.toList()
+                    items(snapshot, key = { it.absolutePath }) { f ->
                         FileRow(
                             name = nameOf(f),
                             value = if (f.isDirectory) "${f.listFiles()?.size ?: 0} 项"
@@ -593,6 +607,9 @@ fun FilesPage(root: RootView, route: RouteFiles) {
             }
         }
 
+        LazyScrollBar(listState) { idx ->
+            scope.launch { listState.scrollToItem(idx) }
+        }
         PageClock(modifier = Modifier.align(Alignment.TopCenter))
         BackPill(
             onClick = { goUp() },

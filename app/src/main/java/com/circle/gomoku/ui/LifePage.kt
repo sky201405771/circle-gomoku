@@ -266,6 +266,10 @@ fun LifePage(root: RootView, route: RouteLife) {
         if (auto && hold.alive) nextYear()
     }
 
+    LaunchedEffect(hold.phase) {
+        listState.scrollToItem(0)
+    }
+
     // 日志跟随最新一条
     LaunchedEffect(rev) {
         if (hold.phase == PH_LIFE && hold.log.isNotEmpty()) {
@@ -330,15 +334,17 @@ fun LifePage(root: RootView, route: RouteLife) {
             when (hold.phase) {
                 PH_TALENT -> {
                     val stamp = rev
+                    val talentItems = hold.cand.toList()
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        items(hold.cand.size) { i ->
-                            val t = hold.cand[i]
+                        items(talentItems.size, key = { "$it-$stamp" }) { i ->
+                            val t = talentItems[i]
                             val on = hold.picked.contains(t)
                             val glass = glassActive(on)
                             Row(
@@ -556,6 +562,7 @@ fun LifePage(root: RootView, route: RouteLife) {
                     }
 
                     // 日志
+                    val logs = hold.log.toList()
                     LazyColumn(
                         state = listState,
                         modifier = Modifier
@@ -563,10 +570,10 @@ fun LifePage(root: RootView, route: RouteLife) {
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(3.dp),
-                        contentPadding = PaddingValues(vertical = 2.dp),
+                        contentPadding = PaddingValues(top = 2.dp, bottom = 36.dp),
                     ) {
-                        items(hold.log.size) { i ->
-                            val it = hold.log[i]
+                        items(logs.size, key = { "$it-$stamp" }) { i ->
+                            val it = logs[i]
                             Text(
                                 text = it.text,
                                 fontSize = 9.5.sp,
@@ -601,6 +608,9 @@ fun LifePage(root: RootView, route: RouteLife) {
                     )
                 }
             }
+        }
+        LazyScrollBar(listState) { idx ->
+            scope.launch { listState.scrollToItem(idx) }
         }
         PageClock(modifier = Modifier.align(Alignment.TopCenter))
     }

@@ -210,7 +210,7 @@ fun Game2048Page(root: RootView, route: Route2048) {
             .fillMaxSize()
             .background(LocalPageBg.current),
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(bottom = 60.dp)) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -293,22 +293,24 @@ fun Game2048Page(root: RootView, route: Route2048) {
                 if (stamp < 0) return@Box
             }
 
-            // 底部控制：返回 / 悔棋 / 托管 / 重开
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp, vertical = 5.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                GameCtrl(T.Icons.BACK, "返回") { saveBest(); root.onBack() }
-                GameCtrl(AppIcons.UNDO, "悔棋") { undo() }
-                GameCtrl(AppIcons.ROBOT, "托管", active = hosted) {
+        }
+
+        // 底部控制沿圆弧摆，圆屏不会被弧边裁掉
+        BottomArcBar(
+            count = 4,
+            modifier = Modifier.fillMaxSize(),
+            inset = 30.dp,
+            spreadDeg = 50f,
+        ) { i ->
+            when (i) {
+                0 -> GameCtrl(T.Icons.BACK, "返回") { saveBest(); root.onBack() }
+                1 -> GameCtrl(AppIcons.UNDO, "悔棋") { undo() }
+                2 -> GameCtrl(AppIcons.ROBOT, "托管", active = hosted) {
                     hosted = !hosted
                     Sfx.tap()
                     rev++
                 }
-                GameCtrl(AppIcons.REFRESH, "重开") { reset() }
+                else -> GameCtrl(AppIcons.REFRESH, "重开") { reset() }
             }
         }
 

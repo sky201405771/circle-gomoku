@@ -30,6 +30,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -77,7 +79,7 @@ fun SoupPage(root: RootView, route: RouteSoup) {
             .fillMaxSize()
             .background(LocalPageBg.current),
     ) {
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(bottom = 76.dp)) {
             // 顶部：题号 / 已读数
             Column(
                 Modifier
@@ -146,31 +148,39 @@ fun SoupPage(root: RootView, route: RouteSoup) {
                     }
                     Spacer(Modifier.height(2.dp))
                 }
+                PixelScrollBar(
+                    value = scroll.value.toFloat(),
+                    max = scroll.maxValue.toFloat(),
+                    viewport = scroll.viewportSize.toFloat(),
+                )
             }
 
-            // 底栏：返回 / 提示 / 揭晓 / 换一题
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 5.dp, end = 5.dp, top = 3.dp, bottom = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(
+        }
+
+        // 底栏沿圆弧摆，圆屏边缘不裁切
+        BottomArcBar(
+            count = 4,
+            modifier = Modifier.fillMaxSize(),
+            inset = 32.dp,
+            spreadDeg = 56f,
+        ) { i ->
+            when (i) {
+                0 -> Box(
                     Modifier
-                        .size(28.dp)
+                        .size(26.dp)
                         .clip(CircleShape)
                         .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                        .clickable { root.onBack() },
+                        .clickable { root.onBack() }
+                        .semantics { contentDescription = "返回" },
                     contentAlignment = Alignment.Center,
                 ) {
                     LegacyGlyph(T.Icons.BACK, MaterialTheme.colorScheme.onSurface, Modifier.size(13.dp))
                 }
-                SoupBtn(
-                    text = if (hintLevel >= 2) "提示 2/2" else "提示 ${hintLevel + 1}/2",
+                1 -> SoupBtn(
+                    text = if (hintLevel >= 2) "提示2/2" else "提示${hintLevel + 1}/2",
                     enabled = hintLevel < 2,
                     accent = false,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.width(40.dp),
                 ) {
                     if (hintLevel < 2) {
                         hintLevel++
@@ -179,11 +189,11 @@ fun SoupPage(root: RootView, route: RouteSoup) {
                         root.toast("两道提示都给过了")
                     }
                 }
-                SoupBtn(
+                2 -> SoupBtn(
                     text = if (revealed) "收起" else "揭晓",
                     enabled = true,
                     accent = !revealed,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.width(40.dp),
                 ) {
                     if (!revealed) {
                         revealed = true
@@ -193,11 +203,11 @@ fun SoupPage(root: RootView, route: RouteSoup) {
                         revealed = false
                     }
                 }
-                SoupBtn(
+                else -> SoupBtn(
                     text = "换一题",
                     enabled = true,
                     accent = false,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.width(40.dp),
                 ) { next() }
             }
         }
@@ -247,7 +257,7 @@ private fun SoupBtn(
     ) {
         Text(
             text = text,
-            fontSize = 10.sp,
+            fontSize = 9.sp,
             color = when {
                 !enabled -> MaterialTheme.colorScheme.outline
                 accent -> MaterialTheme.colorScheme.onPrimaryContainer
