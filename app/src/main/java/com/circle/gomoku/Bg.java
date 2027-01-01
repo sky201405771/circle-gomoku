@@ -217,7 +217,7 @@ public class Bg {
             P.setFilterBitmap(false);
             // 先垫一层与背景同向的暗罩（取背景暗罩的一半），避免卡片像发光贴片
             P.setColorFilter(null);
-            P.setColor(0x30000000);
+            P.setColor(0x28000000);
             c.drawRect(r, P);
             // 亮背景压深、暗背景压浅；只用区域实际显示亮度 lum（已含 bgBright），
             // 不再乘全局亮度，否则底图变暗时压色同时变淡会把亮度跟随抵消掉
@@ -226,16 +226,12 @@ public class Bg {
             P.setColor((scrim << 24) | (T.CARD & 0x00FFFFFF));
             c.drawRect(r, P);
 
-            // 顶部高光：暗背景反光更强，亮背景收敛避免过曝
-            int topHi = Math.max(0x1C, Math.round(0x70 - 0x38 * lum));
+            // 只留一段柔和的顶部微光：强度低（≤0x2C）并在 40% 高度内淡完，
+            // 中下部保持均匀——不再做「顶强光 + 底反光」双区，否则中间会被夹出一条暗带
+            int topHi = Math.max(0x10, Math.round(0x2C - 0x14 * lum));
             P.setShader(glassGradient(
-                    r.left, r.top, r.left, r.top + r.height() * 0.55f, topHi, 0));
-            c.drawRect(r.left, r.top, r.right, r.top + r.height() * 0.55f, P);
-            // 底部弱反光：让玻璃有厚度，不像一层贴纸
-            int botHi = Math.max(0x06, Math.round(0x26 - 0x14 * lum));
-            P.setShader(glassGradient(
-                    r.left, r.bottom - r.height() * 0.3f, r.left, r.bottom, 0, botHi));
-            c.drawRect(r.left, r.bottom - r.height() * 0.3f, r.right, r.bottom, P);
+                    r.left, r.top, r.left, r.top + r.height() * 0.40f, topHi, 0));
+            c.drawRect(r.left, r.top, r.right, r.top + r.height() * 0.40f, P);
             P.setShader(null);
         } else {
             // 无背景图：竖向高光渐变底，亮度同样跟随 bgBright
