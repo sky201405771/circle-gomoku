@@ -14,7 +14,7 @@
 | 项 | 值 |
 | --- | --- |
 | 包名 | `com.circle.gomoku` |
-| 当前版本 | **9.0.7**（versionCode 97） |
+| 当前版本 | **9.0.8**（versionCode 98） |
 | minSdk / targetSdk | 25 / 36 |
 | 体积 | 约 10.8 MB（引入 Compose 运行时与 Material 3，未混淆） |
 | 适配 | Wear OS 圆屏、方屏手表、手机、平板（同一个包） |
@@ -52,11 +52,12 @@
 
 ## 版本历史
 
-共 48 个版本，从 1.6.1 到 9.0.7。
+共 49 个版本，从 1.6.1 到 9.0.8。
 
 | 版本 | 日期 | 安装包 | 更新说明 | 源码 | 体积 |
 | --- | --- | --- | --- | --- | --- |
-| **9.0.7** ← 当前 | 2027-01-01 | [APK](apk/棋弈-v9.0.7-原生版.apk) | [说明](notes/棋弈-v9.0.7-更新说明.md) | [源码](sources/棋弈-v9.0.7-源码.zip) | 10.8 MB |
+| **9.0.8** ← 当前 | 2027-01-01 | [APK](apk/棋弈-v9.0.8-原生版.apk) | [说明](notes/棋弈-v9.0.8-更新说明.md) | - | 10.8 MB |
+| **9.0.7** | 2027-01-01 | [APK](apk/棋弈-v9.0.7-原生版.apk) | [说明](notes/棋弈-v9.0.7-更新说明.md) | [源码](sources/棋弈-v9.0.7-源码.zip) | 10.8 MB |
 | **9.0.6** | 2027-01-01 | [APK](apk/棋弈-v9.0.6-原生版.apk) | [说明](notes/棋弈-v9.0.6-更新说明.md) | [源码](sources/棋弈-v9.0.6-源码.zip) | 10.8 MB |
 | **9.0.5** | 2027-01-01 | [APK](apk/棋弈-v9.0.5-原生版.apk) | [说明](notes/棋弈-v9.0.5-更新说明.md) | [源码](sources/棋弈-v9.0.5-源码.zip) | 10.8 MB |
 | **9.0.4** | 2027-01-01 | [APK](apk/棋弈-v9.0.4-原生版.apk) | [说明](notes/棋弈-v9.0.4-更新说明.md) | [源码](sources/棋弈-v9.0.4-源码.zip) | 10.8 MB |
@@ -119,14 +120,14 @@
 ## 目录结构
 
 ```
-app/            当前版本（9.0.7）完整源码（Gradle + Kotlin + Compose）
+app/            当前版本（9.0.8）完整源码（Gradle + Kotlin + Compose）
   src/main/java Java 旧逻辑 + Kotlin Compose 外壳与页面
   src/main/res  图标 / 主题 / 字符串
   src/main/assets 二维码等
   src/test       Robolectric 启动与导航测试
   build.gradle.kts / settings.gradle.kts / gradle.properties
-apk/            48 个历史 APK
-notes/          48 份更新说明
+apk/            49 个历史 APK
+notes/          49 份更新说明
 sources/        36 个历史源码包
 screenshots/    92 张界面截图
 ```

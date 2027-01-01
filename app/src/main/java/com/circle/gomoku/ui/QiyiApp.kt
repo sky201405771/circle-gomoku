@@ -11,11 +11,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
@@ -30,7 +26,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
@@ -82,8 +77,8 @@ import kotlin.math.max
  * - 首页、关于：Compose 原生页面
  * - 列表 / 设置 / 模式选择 / 规则说明：Compose 渲染 [ListScreen] 与 [TextScreen] 的数据
  * - 棋盘与游戏盘面：由各 Compose 页面按旧逻辑对象绘制；[RootView] 常驻且不可见
- * - 右滑返回：跟手把当前页向右推开，露出下层页的压暗预览；过阈值或快速一甩则滑出并退栈，
- *   否则弹回；新页面淡入补齐，整个手势走系统返回分发，页面自己的 BackHandler 仍优先
+ * - 右滑返回：官方 `SwipeToDismissBox` 风格——跟手把当前页原地缩小并淡出，直接露出下层页；
+ *   过阈值或快速一甩则收尾淡出并退栈，否则弹回；新页面轻微淡入，页面自己的 BackHandler 仍优先
  */
 @Composable
 fun QiyiApp(activity: MainActivity, root: RootView) {
@@ -193,8 +188,8 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
                         }
                         if (tracking && dragging) {
                             velocity = (change.position.x - lastX) / dt
-                            // 跟手：当前页向右推，最多推到 96% 留一条缝
-                            dragFrac.value = (max(0f, dx) * 0.92f / width).coerceIn(0f, 0.96f)
+                            // 跟手：官方 SwipeToDismissBox 的映射——拖过约半屏即完成返回
+                            dragFrac.value = (max(0f, dx) / (width * 0.55f)).coerceIn(0f, 1f)
                             event.changes.forEach { it.consume() }
                         }
                         lastX = change.position.x
@@ -231,17 +226,9 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
                 }
             },
     ) {
-        // 下层页预览：与官方 Dialog 背景同向（0.85 → 1.0），先露出压暗的上层画面与标题
+        // 下层页预览：官方风格里背景层不动，只随进度揭出
         if (p > 0.001f) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val s = 0.85f + 0.15f * p
-                        scaleX = s
-                        scaleY = s
-                    },
-            ) {
+            Box(Modifier.fillMaxSize()) {
                 if (bgOn) {
                     Canvas(Modifier.fillMaxSize()) {
                         drawIntoCanvas { canvas ->
@@ -252,7 +239,7 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.22f * (1f - p))),
+                        .background(Color.Black.copy(alpha = 0.30f * (1f - p))),
                 )
                 val underTitle = when {
                     about -> "棋弈"
@@ -272,21 +259,16 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
             }
         }
 
-        // 当前页作为前景层：跟手位移 + 轻微缩小 + 边缘圆角与投影
+        // 当前页作为前景层：官方 SwipeToDismissBox 手法——原地缩小 + 淡出，不做位移与投影
         Box(
             Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape((p * 24f).dp))
                 .graphicsLayer {
-                    translationX = size.width * p
-                    // 前景缩到 0.85，与官方 Dialog 的 BackgroundMinScale 保持一致
-                    val s = (1f - 0.15f * p) * enterScale
+                    // 前景从 1.0 收缩到约 0.55，同时淡出，官方同款观感
+                    val s = (1f - 0.45f * p) * enterScale
                     scaleX = s
                     scaleY = s
-                    alpha = 1f - 0.22f * p
-                    shadowElevation = 18.dp.toPx() * p
-                    ambientShadowColor = Color.Black.copy(alpha = 0.42f * p)
-                    spotShadowColor = Color.Black.copy(alpha = 0.42f * p)
+                    alpha = 1f - 0.72f * p
                 },
         ) {
             // 逻辑宿主常驻但始终不可见：屏幕尺寸、传感器、post 回调与文件选择仍挂在它身上。
@@ -352,19 +334,6 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
                 }
             }
             if (stamp < 0) return@Box
-        }
-
-        // 左缘细指示条：跟手时亮起，提示正在拖出返回
-        if (p > 0.01f) {
-            Box(
-                Modifier
-                    .align(Alignment.CenterStart)
-                    .padding(start = 2.dp)
-                    .width(3.dp)
-                    .height(40.dp)
-                    .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.55f * p)),
-            )
         }
     }
 }
