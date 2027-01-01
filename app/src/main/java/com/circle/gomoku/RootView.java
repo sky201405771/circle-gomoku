@@ -239,6 +239,11 @@ public class RootView extends View {
         return stack.size();
     }
 
+    /** 右滑返回动画取「下一页」标题用，只读窥视栈，不改页面状态。 */
+    public Screen under() {
+        return stack.size() >= 2 ? stack.get(stack.size() - 2) : null;
+    }
+
     /**
      * 当前页是否仍由自绘画布呈现。列表 / 文本 / 关于已经迁到 Compose，
      * 其余（棋盘、扫雷、迷宫、2048、台球、海龟汤、人生重开、播放器…）暂时保留画布。

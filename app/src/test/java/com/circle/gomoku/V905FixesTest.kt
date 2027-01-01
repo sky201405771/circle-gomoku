@@ -218,6 +218,24 @@ class V905FixesTest {
     }
 
     @Test
+    fun swipeBackPartialDragSpringsBackWithoutPopping() {
+        rule.waitForIdle()
+        rule.runOnUiThread { root().push(SettingsGameScreen(root())) }
+        rule.waitForIdle()
+        // 只拉出约 12dp（低于 44dp 阈值、速度也不够），应回弹且不退栈
+        rule.onRoot().performTouchInput {
+            swipe(
+                start = Offset(width * 0.08f, height * 0.5f),
+                end = Offset(width * 0.08f + 24f, height * 0.5f),
+                durationMillis = 220,
+            )
+        }
+        rule.waitForIdle()
+        assertEquals(2, root().depth())
+        rule.onNodeWithText("对局设置").assertExists()
+    }
+
+    @Test
     fun lrcParserReadsMultiTimestampsAndFindsLine() {
         val f = File("/tmp/qiyi_test_music").apply { mkdirs() }
         val audio = File(f, "lrc_parse.mp3").apply { writeBytes(byteArrayOf(1, 2)) }
