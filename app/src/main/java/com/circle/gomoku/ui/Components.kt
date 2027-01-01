@@ -69,7 +69,12 @@ import androidx.wear.compose.material3.ButtonDefaults
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
 import androidx.wear.compose.material3.TimeText
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.wear.compose.foundation.LocalReduceMotion
+import androidx.wear.compose.foundation.lazy.ScalingLazyColumnDefaults
 import androidx.wear.compose.foundation.lazy.ScalingLazyListState
+import androidx.wear.compose.foundation.lazy.ScalingParams
 import com.circle.gomoku.Bg
 import com.circle.gomoku.Settings
 import com.circle.gomoku.T
@@ -82,6 +87,39 @@ val LocalLegacyTick = compositionLocalOf { 0 }
 
 /** 页面底色：设置了自定义背景图时变透明，让底下的 Bg 图层透出来。 */
 val LocalPageBg = compositionLocalOf { Color.Unspecified }
+
+/**
+ * 与官方 Wear Material 3 Dialog 同一套 MotionScheme 的快档效果曲线
+ * （Dialog 内部是 `defaultEffectsSpec().faster(50f)`，对应公开的 `fastEffectsSpec`）。
+ * 弹窗显示时缩放到 1.0 并淡入、背后内容缩到 0.85，关闭时弹窗放大到 1.25 淡出；
+ * 这里统一给右滑返回与其它过渡复用同一条曲线。
+ */
+@Composable
+fun <T> qiyiEffectsSpec(): FiniteAnimationSpec<T> =
+    MaterialTheme.motionScheme.fastEffectsSpec<T>()
+
+/** 列表边缘卡片的缩放/透明度（官方 Wear 默认分别是 0.7 / 0.5，这里明显加大）。 */
+const val QIYI_EDGE_SCALE = 0.52f
+const val QIYI_EDGE_ALPHA = 0.26f
+
+/**
+ * 上下滑动时列表卡片的缩放参数，统一给四个 ScalingLazyColumn 使用。
+ * 官方默认是 edgeScale=0.7 / edgeAlpha=0.5；这里放大到更明显的
+ * edgeScale=0.52 / edgeAlpha=0.26，缩放区也更早开始（0.22~0.48），
+ * 并把插值曲线换成与官方 Dialog 一致的 FastOutSlowInEasing。
+ * 系统开启「减少动效」时退到 edgeScale=1 / edgeAlpha=1，不做缩放。
+ */
+@Composable
+fun qiyiScalingParams(): ScalingParams {
+    val reduce = LocalReduceMotion.current
+    return ScalingLazyColumnDefaults.scalingParams(
+        edgeScale = if (reduce) 1f else QIYI_EDGE_SCALE,
+        edgeAlpha = if (reduce) 1f else QIYI_EDGE_ALPHA,
+        minTransitionArea = 0.22f,
+        maxTransitionArea = 0.48f,
+        scaleInterpolator = FastOutSlowInEasing,
+    )
+}
 
 /** 底部「返回」胶囊：和旧版同一个位置（屏幕最下方居中），圆屏上也不会被弧边切掉。 */
 @Composable

@@ -54,7 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import androidx.wear.compose.material3.Dialog
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
@@ -841,7 +841,7 @@ private fun ActionDialog(
     actions: List<Pair<String, () -> Unit>>,
     onDismiss: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(visible = true, onDismissRequest = onDismiss) {
         Box(
             Modifier
                 .fillMaxWidth(0.92f)
@@ -896,7 +896,7 @@ private fun InputDialog(
     onOk: (String) -> Unit,
 ) {
     var value by remember { mutableStateOf(initial) }
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(visible = true, onDismissRequest = onDismiss) {
         Box(
             Modifier
                 .fillMaxWidth(0.94f)
@@ -953,7 +953,7 @@ private fun InputDialog(
 
 @Composable
 private fun InfoDialog(title: String, text: String, onDismiss: () -> Unit) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(visible = true, onDismissRequest = onDismiss) {
         Box(
             Modifier
                 .fillMaxWidth(0.94f)

@@ -14,6 +14,12 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.RectF
+import com.circle.gomoku.ui.QIYI_EDGE_ALPHA
+import com.circle.gomoku.ui.QIYI_EDGE_SCALE
 import com.circle.gomoku.ui.lyricIndex
 import com.circle.gomoku.ui.lyricsOf
 import org.junit.After
@@ -42,8 +48,12 @@ class V905FixesTest {
     fun tearDown() {
         rule.runOnUiThread {
             Settings.bgBlur = 0
+            Settings.bgBright = 100
+            Settings.glassBlur = 35
             Settings.glassOn = false
+            Settings.bgHome = ""
             Settings.save()
+            Bg.clear(rule.activity, false)
         }
     }
 
@@ -253,5 +263,44 @@ class V905FixesTest {
         assertEquals(0, lyricIndex(lines, 500))
         assertEquals(1, lyricIndex(lines, 2500))
         assertEquals(3, lyricIndex(lines, 99999))
+    }
+
+    @Test
+    fun listScalingIsStrongerThanWearDefault() {
+        assertTrue("edgeScale 应小于官方默认 0.7", QIYI_EDGE_SCALE < 0.7f)
+        assertTrue("edgeAlpha 应小于官方默认 0.5", QIYI_EDGE_ALPHA < 0.5f)
+    }
+
+    @Test
+    fun glassBrightnessFollowsBackgroundBrightness() {
+        val ctx = rule.activity
+        val src = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)
+        val c0 = Canvas(src)
+        c0.drawColor(Color.rgb(128, 128, 128))
+        File(ctx.filesDir, "bg_home.jpg").outputStream().use {
+            src.compress(Bitmap.CompressFormat.JPEG, 92, it)
+        }
+
+        fun cardLuma(bright: Int): Int {
+            Settings.bgHome = "bg_home.jpg"
+            Settings.glassOn = true
+            Settings.bgBlur = 0
+            Settings.glassBlur = 0
+            Settings.bgBright = bright
+            Settings.save()
+            Bg.load(ctx)
+            val out = Bitmap.createBitmap(200, 200, Bitmap.Config.ARGB_8888)
+            val c = Canvas(out)
+            Bg.draw(c, false, 200f, 200f)
+            Bg.glass(c, RectF(40f, 80f, 160f, 120f), 12f)
+            val col = out.getPixel(100, 100)
+            return (299 * Color.red(col) + 587 * Color.green(col) + 114 * Color.blue(col)) / 1000
+        }
+
+        val dim = cardLuma(40)
+        val normal = cardLuma(100)
+        val bright = cardLuma(170)
+        assertTrue("暗背景 $dim 应暗于标准 $normal", dim < normal)
+        assertTrue("标准 $normal 应暗于亮背景 $bright", normal < bright)
     }
 }

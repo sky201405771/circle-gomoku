@@ -5,10 +5,6 @@ import android.view.View
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -150,7 +146,10 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
     val bgOn = Bg.has(false)
     val pageBg = if (bgOn) Color.Transparent else MaterialTheme.colorScheme.background
     val p = (if (activeDrag) dragFrac.value else swipeAnim.value).coerceIn(0f, 1f)
-    val enterAlpha = enter.value.coerceIn(0f, 1f)
+    // 退栈后新页面从 0.85 放大回 1.0，接住下层预览的 0.85 缩放态
+    val enterScale = enter.value.coerceIn(0.85f, 1f)
+    // 与官方 Dialog 完全同一条缩放/淡入淡出曲线（motionScheme.defaultEffectsSpec().faster(50f)）
+    val motionSpec = qiyiEffectsSpec<Float>()
 
     Box(
         Modifier
@@ -212,41 +211,37 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
                             swipeAnim.snapTo(cur)
                             if (commit && canPop) {
                                 // 松手滑出：从当前跟手位置续着走完，然后才真正退栈
-                                val left = (1f - cur).coerceIn(0f, 1f)
-                                swipeAnim.animateTo(
-                                    1f,
-                                    animationSpec = tween(
-                                        durationMillis = (40 + 170 * left).toInt(),
-                                        easing = FastOutSlowInEasing,
-                                    ),
-                                )
+                                // 与官方 Dialog 一致的缩放曲线：从跟手位置顺滑滑完
+                                swipeAnim.animateTo(1f, animationSpec = motionSpec)
                                 activity.onBackPressedDispatcher.onBackPressed()
                                 swipeAnim.snapTo(0f)
-                                // 退栈后的新页面轻微淡入，衔接下层预览
-                                enter.snapTo(0.72f)
-                                enter.animateTo(1f, animationSpec = tween(150, easing = FastOutSlowInEasing))
+                                // 退栈后的新页面从下层预览的 0.85 放大回 1.0
+                                enter.snapTo(0.85f)
+                                enter.animateTo(1f, animationSpec = motionSpec)
                             } else {
                                 if (commit) {
                                     // 首页：不滑走，弹「退出棋弈？」确认框
                                     activity.onBackPressedDispatcher.onBackPressed()
                                 }
-                                // 未过阈值：弹簧回弹
-                                swipeAnim.animateTo(
-                                    0f,
-                                    animationSpec = spring(
-                                        dampingRatio = Spring.DampingRatioNoBouncy,
-                                        stiffness = Spring.StiffnessMedium,
-                                    ),
-                                )
+                                // 未过阈值：同一条官方曲线弹回原位
+                                swipeAnim.animateTo(0f, animationSpec = motionSpec)
                             }
                         }
                     }
                 }
             },
     ) {
-        // 下层页预览：右滑时先露出的压暗背景与「返回到 XXX」标题，避免突然空屏
+        // 下层页预览：与官方 Dialog 背景同向（0.85 → 1.0），先露出压暗的上层画面与标题
         if (p > 0.001f) {
-            Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        val s = 0.85f + 0.15f * p
+                        scaleX = s
+                        scaleY = s
+                    },
+            ) {
                 if (bgOn) {
                     Canvas(Modifier.fillMaxSize()) {
                         drawIntoCanvas { canvas ->
@@ -281,16 +276,17 @@ fun QiyiApp(activity: MainActivity, root: RootView) {
         Box(
             Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape((p * 20f).dp))
+                .clip(RoundedCornerShape((p * 24f).dp))
                 .graphicsLayer {
                     translationX = size.width * p
-                    val s = 1f - 0.045f * p
+                    // 前景缩到 0.85，与官方 Dialog 的 BackgroundMinScale 保持一致
+                    val s = (1f - 0.15f * p) * enterScale
                     scaleX = s
                     scaleY = s
-                    alpha = (1f - 0.18f * p) * enterAlpha
-                    shadowElevation = 16.dp.toPx() * p
-                    ambientShadowColor = Color.Black.copy(alpha = 0.4f * p)
-                    spotShadowColor = Color.Black.copy(alpha = 0.4f * p)
+                    alpha = 1f - 0.22f * p
+                    shadowElevation = 18.dp.toPx() * p
+                    ambientShadowColor = Color.Black.copy(alpha = 0.42f * p)
+                    spotShadowColor = Color.Black.copy(alpha = 0.42f * p)
                 },
         ) {
             // 逻辑宿主常驻但始终不可见：屏幕尺寸、传感器、post 回调与文件选择仍挂在它身上。

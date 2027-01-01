@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.ColorMatrix;
 import android.graphics.ColorMatrixColorFilter;
 import android.graphics.Paint;
@@ -29,6 +30,8 @@ public class Bg {
     private static boolean lastValid = false;
     /** 最近一次绘制的屏幕尺寸：模糊图的输出分辨率按它定，不跟原图走。 */
     private static float viewW, viewH;
+    /** 最近一次背景绘制的亮度倍率（Settings.bgBright / 100f），毛玻璃取样跟着它走。 */
+    private static float lastBright = 1f;
 
     private static final Paint P = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private static final RectF DST = new RectF();
@@ -162,16 +165,8 @@ public class Bg {
         P.setFilterBitmap(true);
         P.setDither(true);
         int bright = Math.max(0, Math.min(200, Settings.bgBright));
-        if (bright != 100) {
-            float s = bright / 100f;
-            ColorMatrix cm = new ColorMatrix(new float[]{
-                    s, 0, 0, 0, 0,
-                    0, s, 0, 0, 0,
-                    0, 0, s, 0, 0,
-                    0, 0, 0, 1, 0
-            });
-            P.setColorFilter(new ColorMatrixColorFilter(cm));
-        }
+        lastBright = bright / 100f;
+        applyBright(P, lastBright);
         c.drawBitmap(bmp, null, DST, P);
 
         // 暗罩：图片再亮也不影响文字对比度
@@ -184,14 +179,12 @@ public class Bg {
     }
 
     /**
-     * 毛玻璃卡片底（v6.5 重做）。
+     * 毛玻璃卡片底（v9.0.7 亮度自适应重做）。
      *
-     * 旧版在模糊样本上盖了 65% 不透明的深色压色，纹理全被压死，开了跟没开一样。
-     * 新版是亮材质：模糊样本原样透出来，只叠一层 40% 以下的薄压色保可读，
-     * 再加一圈 1px 的白色描边和顶部渐变高光——高光、描边、透底是玻璃感的三个要素。
-     *
-     * 没有背景图时不再是纯色块，而是对角渐变底，开关同样有肉眼可见的区别。
-     * 样本按「背景在这块屏幕上落在哪」对齐取样，卡片里看到的就是它背后的那块背景。
+     * 取样与 [draw] 用同一张模糊图、同一套 bgBright 亮度矩阵，让卡片亮度真正跟随背景；
+     * 再按卡片背后那一块画面的平均亮度动态决定压色、上下高光与描边：
+     * 背景亮时压色加深保文字对比，背景暗时压色变浅、反光加强让玻璃更透亮。
+     * 高光、内亮边、外描边与透底叠在一起，才是有厚度的玻璃质感。
      */
     public static void glass(Canvas c, RectF r, float radius) {
         glass(c, r, radius, radius);
@@ -206,51 +199,138 @@ public class Bg {
         c.clipPath(PATH);
 
         Bitmap b = glassBmp();
-        if (b != null && lastValid) {
+        boolean hasSample = b != null && lastValid && LAST_DST.width() > 1f && LAST_DST.height() > 1f;
+        float lum = hasSample ? regionLuma(b, r) : 0.4f;
+
+        if (hasSample) {
             P.reset();
             P.setAntiAlias(true);
             P.setFilterBitmap(true);
             P.setDither(true);
             P.setAlpha(255);
+            // 与背景完全相同的亮度倍率：调 bgBright 时卡片跟着一起亮/暗
+            applyBright(P, lastBright);
             c.drawBitmap(b, null, LAST_DST, P);
-            // 薄压色：深色主题下保住文字对比度，但不再盖死模糊纹理
-            P.setFilterBitmap(false);
-            P.setColor((0x66 << 24) | (T.CARD & 0x00FFFFFF));
-            c.drawRect(r, P);
-            // 顶部高光：玻璃上缘反光
-            P.setShader(new android.graphics.LinearGradient(
-                    r.left, r.top, r.left, r.top + r.height() * 0.5f,
-                    0x46FFFFFF, 0x00FFFFFF, android.graphics.Shader.TileMode.CLAMP));
-            c.drawRect(r.left, r.top, r.right, r.top + r.height() * 0.5f, P);
-            P.setShader(null);
-        } else {
-            // 无背景图：竖向高光渐变底，仍然一眼能看出和普通卡片的区别
+
             P.reset();
             P.setAntiAlias(true);
-            P.setShader(new android.graphics.LinearGradient(
-                    r.left, r.top, r.left, r.bottom,
-                    0x40FFFFFF, 0x0DFFFFFF, android.graphics.Shader.TileMode.CLAMP));
+            P.setFilterBitmap(false);
+            // 先垫一层与背景同向的暗罩（取背景暗罩的一半），避免卡片像发光贴片
+            P.setColorFilter(null);
+            P.setColor(0x30000000);
+            c.drawRect(r, P);
+            // 亮背景压深、暗背景压浅；只用区域实际显示亮度 lum（已含 bgBright），
+            // 不再乘全局亮度，否则底图变暗时压色同时变淡会把亮度跟随抵消掉
+            int scrim = Math.round(0x20 + 0x38 * lum);
+            scrim = Math.max(0x14, Math.min(0x70, scrim));
+            P.setColor((scrim << 24) | (T.CARD & 0x00FFFFFF));
+            c.drawRect(r, P);
+
+            // 顶部高光：暗背景反光更强，亮背景收敛避免过曝
+            int topHi = Math.max(0x1C, Math.round(0x70 - 0x38 * lum));
+            P.setShader(glassGradient(
+                    r.left, r.top, r.left, r.top + r.height() * 0.55f, topHi, 0));
+            c.drawRect(r.left, r.top, r.right, r.top + r.height() * 0.55f, P);
+            // 底部弱反光：让玻璃有厚度，不像一层贴纸
+            int botHi = Math.max(0x06, Math.round(0x26 - 0x14 * lum));
+            P.setShader(glassGradient(
+                    r.left, r.bottom - r.height() * 0.3f, r.left, r.bottom, 0, botHi));
+            c.drawRect(r.left, r.bottom - r.height() * 0.3f, r.right, r.bottom, P);
+            P.setShader(null);
+        } else {
+            // 无背景图：竖向高光渐变底，亮度同样跟随 bgBright
+            float k = Math.max(0.35f, Math.min(1.6f, lastBright));
+            int topA = Math.max(0x10, Math.min(0x78, Math.round(0x44 * k)));
+            int botA = Math.max(0x06, Math.min(0x34, Math.round(0x10 * k)));
+            P.reset();
+            P.setAntiAlias(true);
+            P.setShader(glassGradient(r.left, r.top, r.left, r.bottom, topA, botA));
             c.drawRect(r, P);
             P.setShader(null);
-            P.setColor((0x8C << 24) | (T.CARD & 0x00FFFFFF));
+            int cardA = Math.max(0x4E, Math.min(0xB4, Math.round(0x84 * k)));
+            P.setColor((cardA << 24) | (T.CARD & 0x00FFFFFF));
             c.drawRect(r, P);
         }
         c.restoreToCount(sv);
 
-        // 1px 描边（画在裁剪外，不被渐变吃掉），沿用上面同一条轮廓
+        // 外描边 + 内亮边：同一条轮廓，一暗一亮夹出玻璃切面
+        int strokeA = Math.max(0x24, Math.min(0x66, Math.round(0x5C - 0x26 * lum)));
         P.reset();
         P.setAntiAlias(true);
         P.setStyle(Paint.Style.STROKE);
-        P.setStrokeWidth(Math.max(1f, T.dp(1f) * 0.7f));
-        P.setColor(0x40FFFFFF);
+        P.setStrokeWidth(Math.max(1f, T.dp(1f) * 0.85f));
+        P.setColor((strokeA << 24) | 0x00FFFFFF);
         c.drawPath(PATH, P);
+        int sv2 = c.save();
+        c.clipPath(PATH);
+        P.setColor((Math.max(0x12, Math.round(0x30 - 0x14 * lum)) << 24) | 0x00FFFFFF);
+        P.setStrokeWidth(Math.max(2f, T.dp(1.6f)));
+        c.drawPath(PATH, P);
+        c.restoreToCount(sv2);
         P.setStyle(Paint.Style.FILL);
+    }
+
+    /** 白色高光渐变：API 26+ 用 Color.pack(long) 适配广色域，低版本用传统 ARGB 打包。 */
+    private static android.graphics.Shader glassGradient(
+            float x0, float y0, float x1, float y1, int a0, int a1) {
+        if (android.os.Build.VERSION.SDK_INT >= 26) {
+            return new android.graphics.LinearGradient(
+                    x0, y0, x1, y1,
+                    Color.pack(255, 255, 255, a0), Color.pack(255, 255, 255, a1),
+                    android.graphics.Shader.TileMode.CLAMP);
+        }
+        return new android.graphics.LinearGradient(
+                x0, y0, x1, y1,
+                (a0 << 24) | 0x00FFFFFF, (a1 << 24) | 0x00FFFFFF,
+                android.graphics.Shader.TileMode.CLAMP);
+    }
+
+    /** 与 [draw] 共用的亮度矩阵，保证背景和毛玻璃取样同一色调。 */
+    private static void applyBright(Paint p, float k) {
+        p.setColorFilter(null);
+        if (Math.abs(k - 1f) < 0.001f) return;
+        p.setColorFilter(new ColorMatrixColorFilter(new ColorMatrix(new float[]{
+                k, 0, 0, 0, 0,
+                0, k, 0, 0, 0,
+                0, 0, k, 0, 0,
+                0, 0, 0, 1, 0
+        })));
+    }
+
+    /** 估算卡片背后那一块背景的平均亮度（0..1），6×6 网格采样，按 bgBright 折算。 */
+    private static float regionLuma(Bitmap b, RectF r) {
+        float dw = LAST_DST.width(), dh = LAST_DST.height();
+        if (dw <= 1f || dh <= 1f) return 0.4f;
+        int bw = b.getWidth(), bh = b.getHeight();
+        float x0 = (r.left - LAST_DST.left) * bw / dw;
+        float y0 = (r.top - LAST_DST.top) * bh / dh;
+        float x1 = (r.right - LAST_DST.left) * bw / dw;
+        float y1 = (r.bottom - LAST_DST.top) * bh / dh;
+        int bx0 = Math.max(0, Math.min(bw - 1, (int) x0));
+        int by0 = Math.max(0, Math.min(bh - 1, (int) y0));
+        int bx1 = Math.max(bx0 + 1, Math.min(bw, (int) Math.ceil(x1)));
+        int by1 = Math.max(by0 + 1, Math.min(bh, (int) Math.ceil(y1)));
+        long sum = 0;
+        int n = 0;
+        for (int gy = 0; gy < 6; gy++) {
+            int py = by0 + (by1 - by0 - 1) * gy / 5;
+            for (int gx = 0; gx < 6; gx++) {
+                int px = bx0 + (bx1 - bx0 - 1) * gx / 5;
+                int col = b.getPixel(px, py);
+                int rr = (col >> 16) & 0xFF, gg = (col >> 8) & 0xFF, bb = col & 0xFF;
+                sum += (299 * rr + 587 * gg + 114 * bb) / 1000;
+                n++;
+            }
+        }
+        float avg = n > 0 ? (float) sum / n : 100f;
+        return Math.max(0f, Math.min(1f, avg * lastBright / 255f));
     }
 
     private static Bitmap glassBmp() {
         Bitmap src = home;
         if (src == null || src.isRecycled()) return null;
-        int total = Math.max(0, Math.min(200, Settings.bgBlur + Settings.glassBlur));
+        // 玻璃层比背景再糊一档，拉出景深
+        int total = Math.max(0, Math.min(220, Settings.bgBlur + Settings.glassBlur + 12));
         if (total <= 0) return src;
         int key = ((total + 4) / 5) * 5;
         Bitmap cached = GLASS.get(key);

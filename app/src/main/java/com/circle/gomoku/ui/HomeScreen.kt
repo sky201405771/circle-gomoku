@@ -74,6 +74,7 @@ fun HomeScreen(newer: String, onOpen: (String) -> Unit) {
             contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 30.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(5.dp),
             autoCentering = AutoCenteringParams(itemIndex = 0),
+            scalingParams = qiyiScalingParams(),
         ) {
             item(key = "header") {
                 Column(

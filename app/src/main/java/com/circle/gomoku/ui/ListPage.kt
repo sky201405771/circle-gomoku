@@ -64,6 +64,7 @@ fun ListPage(root: RootView, screen: ListScreen) {
             contentPadding = BackPillSpace,
             verticalArrangement = Arrangement.spacedBy(5.dp),
             autoCentering = AutoCenteringParams(itemIndex = 0),
+            scalingParams = qiyiScalingParams(),
         ) {
             item(key = "header") { ListHeader(screen.title, screen.subtitle) }
             items(rows) { b ->

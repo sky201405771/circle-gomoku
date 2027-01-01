@@ -100,6 +100,7 @@ fun AboutScreen(activity: MainActivity, onBack: () -> Unit) {
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 30.dp, bottom = 46.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
             autoCentering = AutoCenteringParams(itemIndex = 0),
+            scalingParams = qiyiScalingParams(),
         ) {
             item {
                 Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {

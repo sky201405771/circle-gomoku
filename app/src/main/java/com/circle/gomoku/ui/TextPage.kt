@@ -40,6 +40,7 @@ fun TextPage(root: RootView, screen: TextScreen) {
             contentPadding = BackPillSpace,
             verticalArrangement = Arrangement.spacedBy(8.dp),
             autoCentering = AutoCenteringParams(itemIndex = 0),
+            scalingParams = qiyiScalingParams(),
         ) {
             item(key = "header") { ListHeader(screen.title, screen.subtitle) }
             val lines = screen.bodyText().split("\n")

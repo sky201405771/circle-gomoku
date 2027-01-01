@@ -44,7 +44,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
+import androidx.wear.compose.material3.Dialog
 import androidx.wear.compose.material3.AlertDialog
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
@@ -414,7 +414,7 @@ private fun ConfigDialog(
     fun maxMines(r: Int, c: Int) = max(1, r * c - 1)
     fun fix(r: Int, c: Int, n: Int) = Triple(r, c, n.coerceIn(1, maxMines(r, c)))
 
-    Dialog(onDismissRequest = onCancel) {
+    Dialog(visible = true, onDismissRequest = onCancel) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
