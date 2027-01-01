@@ -626,7 +626,7 @@ fun BoxScope.LazyScrollBar(
     if (total <= 1) return
     val maxIdx = max(1, total - visible)
     val p = (state.firstVisibleItemIndex.toFloat() / maxIdx).coerceIn(0f, 1f)
-    val frac = (visible.toFloat() / total).coerceIn(0.08f, 1f)
+    val frac = (visible.toFloat() / total).coerceIn(0.08f, 0.45f)
     RightScrollBar(
         progress = p,
         thumbFraction = frac,
@@ -643,7 +643,7 @@ fun BoxScope.ScalingScrollBar(state: ScalingLazyListState) {
     if (total <= 1) return
     val maxIdx = max(1, total - visible)
     val p = (state.centerItemIndex.toFloat() / maxIdx).coerceIn(0f, 1f)
-    val frac = (visible.toFloat() / total).coerceIn(0.08f, 1f)
+    val frac = (visible.toFloat() / total).coerceIn(0.08f, 0.45f)
     val scope = rememberCoroutineScope()
     RightScrollBar(
         progress = p,

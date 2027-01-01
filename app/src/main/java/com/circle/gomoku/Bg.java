@@ -266,15 +266,13 @@ public class Bg {
         P.setStyle(Paint.Style.FILL);
     }
 
-    /** 白色高光渐变：API 26+ 用 Color.pack(long) 适配广色域，低版本用传统 ARGB 打包。 */
+    /**
+     * 白色高光渐变。只用传统 ARGB int 颜色：
+     * Color.pack 的 ColorLong 渐变在部分渲染器（含部分真机）上会被画成错色实心带，
+     * 就是卡片上那条「亮带 / 暗带」的元凶；int 颜色所有平台表现一致。
+     */
     private static android.graphics.Shader glassGradient(
             float x0, float y0, float x1, float y1, int a0, int a1) {
-        if (android.os.Build.VERSION.SDK_INT >= 26) {
-            return new android.graphics.LinearGradient(
-                    x0, y0, x1, y1,
-                    Color.pack(255, 255, 255, a0), Color.pack(255, 255, 255, a1),
-                    android.graphics.Shader.TileMode.CLAMP);
-        }
         return new android.graphics.LinearGradient(
                 x0, y0, x1, y1,
                 (a0 << 24) | 0x00FFFFFF, (a1 << 24) | 0x00FFFFFF,
