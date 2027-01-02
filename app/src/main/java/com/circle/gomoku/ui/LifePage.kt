@@ -68,6 +68,8 @@ private const val HAP = 4
 private const val PH_TALENT = 0
 private const val PH_POINT = 1
 private const val PH_LIFE = 2
+/** 开挂模式的标识色（金色），和正常人生视觉上分开。 */
+private val CHEAT_GOLD = Color(0xFFE8B86B)
 
 private class LifeLog(val text: String, val color: Int)
 
@@ -116,10 +118,15 @@ fun LifePage(root: RootView, route: RouteLife) {
         hold.verdict = ""
         hold.age = 0
         hold.alive = true
-        val pool = ArrayList<Talent>(LifeData.TALENTS.toList())
-        for (i in 0 until 6) {
-            if (pool.isEmpty()) break
-            hold.cand.add(pool.removeAt(hold.rnd.nextInt(pool.size)))
+        if (cheat) {
+            // 开挂模式：天赋池全开，不随机抽 6 张
+            hold.cand.addAll(LifeData.TALENTS)
+        } else {
+            val pool = ArrayList<Talent>(LifeData.TALENTS.toList())
+            for (i in 0 until 6) {
+                if (pool.isEmpty()) break
+                hold.cand.add(pool.removeAt(hold.rnd.nextInt(pool.size)))
+            }
         }
         for (i in 0 until 5) hold.a[i] = 1
         hold.points = if (cheat) 60 else 20
@@ -247,13 +254,17 @@ fun LifePage(root: RootView, route: RouteLife) {
         hold.dull = dullN > 0
         hold.oldLuck = oldN > 0
         hold.bitter = bitterN > 0
-        hold.log.add(LifeLog("你出生了。词条：${joinTalents()}。", T.ACCENT))
+        hold.log.add(LifeLog(
+            (if (cheat) "【开挂模式】" else "") + "你出生了。词条：${joinTalents()}。",
+            T.ACCENT,
+        ))
         hold.phase = PH_LIFE
         nextYear()
     }
 
     fun saveLive() {
-        if (hold.phase == PH_LIFE && hold.alive) {
+        // 开挂模式不落盘：不覆盖正常人生使用的自动播放设置
+        if (!cheat && hold.phase == PH_LIFE && hold.alive) {
             Settings.lifeAuto = auto
             Settings.save()
         }
@@ -318,15 +329,16 @@ fun LifePage(root: RootView, route: RouteLife) {
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val sub = when (hold.phase) {
-                PH_TALENT -> "选 ${hold.picked.size}/${pickLimit()} 个词条"
-                PH_POINT -> "剩余点数 ${max(0, hold.points - spent(hold))}"
+                PH_TALENT -> if (cheat) "开挂 · 全天赋任选（已选 ${hold.picked.size}）"
+                else "选 ${hold.picked.size}/${pickLimit()} 个词条"
+                PH_POINT -> (if (cheat) "开挂 · " else "") + "剩余点数 ${max(0, hold.points - spent(hold))}"
                 else -> (if (cheat) "开挂 · " else "") + "第 ${hold.age} 年 · ${stageName()}"
             }
             Text(
-                text = "人生重开",
+                text = if (cheat) "人生重开 · 开挂" else "人生重开",
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
+                color = if (cheat) CHEAT_GOLD else MaterialTheme.colorScheme.onSurface,
             )
             Text(
                 text = sub,
@@ -367,7 +379,7 @@ fun LifePage(root: RootView, route: RouteLife) {
                                     .clickable {
                                         if (on) {
                                             hold.picked.remove(t)
-                                        } else if (hold.picked.size < pickLimit()) {
+                                        } else if (cheat || hold.picked.size < pickLimit()) {
                                             hold.picked.add(t)
                                         } else {
                                             root.toast("最多选 ${pickLimit()} 个词条")

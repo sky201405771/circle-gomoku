@@ -843,6 +843,10 @@ private fun ActionDialog(
 ) {
     Dialog(visible = true, onDismissRequest = onDismiss) {
         Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
+        Box(
             Modifier
                 .fillMaxWidth(0.92f)
                 .heightIn(max = 176.dp)
@@ -886,6 +890,7 @@ private fun ActionDialog(
             }
         }
     }
+        }
 }
 
 @Composable
@@ -897,6 +902,10 @@ private fun InputDialog(
 ) {
     var value by remember { mutableStateOf(initial) }
     Dialog(visible = true, onDismissRequest = onDismiss) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
         Box(
             Modifier
                 .fillMaxWidth(0.94f)
@@ -949,11 +958,16 @@ private fun InputDialog(
             }
         }
     }
+        }
 }
 
 @Composable
 private fun InfoDialog(title: String, text: String, onDismiss: () -> Unit) {
     Dialog(visible = true, onDismissRequest = onDismiss) {
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
         Box(
             Modifier
                 .fillMaxWidth(0.94f)
@@ -991,4 +1005,5 @@ private fun InfoDialog(title: String, text: String, onDismiss: () -> Unit) {
             }
         }
     }
+        }
 }

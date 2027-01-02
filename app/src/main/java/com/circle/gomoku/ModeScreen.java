@@ -59,7 +59,7 @@ public class ModeScreen extends ListScreen {
         } else {
             add("开始新的一生", AppIcons.LIFE, () -> app.push(new RouteLife(app, false)));
             add("开挂模式", AppIcons.SPARK, () -> app.push(new RouteLife(app, true)))
-                    .sub("100 点属性 · 全天赋");
+                    .sub("60 点属性 · 全天赋任选");
             add("玩法说明", AppIcons.INFO, () -> app.push(new TextScreen(app, "人生重开 · 玩法", tutorial(gid))));
         }
     }
@@ -96,7 +96,7 @@ public class ModeScreen extends ListScreen {
             default:
                 return "每一世开始时随机生成颜值、智力、体质、家境四项属性。\n\n"
                         + "属性越高，越容易触发好的事件。逐年推进，遇到事件做出选择，直到生命结束。\n\n"
-                        + "「开挂模式」提供 100 点属性与全部天赋，用来体验爽局。";
+                        + "「开挂模式」提供 60 点属性和全部天赋，天赋随便选、不限个数，用来体验爽局；开挂人生单独标识，不会写进正常人生的记录。";
         }
     }
 }

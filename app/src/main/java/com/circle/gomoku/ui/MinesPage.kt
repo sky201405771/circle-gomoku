@@ -431,6 +431,11 @@ private fun MinesMenu(
     val scrW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
     val menuW = minOf(186.dp, scrW * 0.86f)
     Dialog(visible = true, onDismissRequest = onCancel) {
+        // Wear M3 的 Dialog 内容区是 TopStart 对齐，不包一层居中会贴到圆屏左上角
+        Box(
+            modifier = Modifier.fillMaxSize(),
+            contentAlignment = Alignment.Center,
+        ) {
         Surface(
             shape = RoundedCornerShape(30.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -508,6 +513,7 @@ private fun MinesMenu(
             }
         }
     }
+        }
 }
 
 @Composable
