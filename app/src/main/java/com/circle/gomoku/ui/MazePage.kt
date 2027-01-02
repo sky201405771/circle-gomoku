@@ -48,6 +48,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.Text
@@ -348,17 +350,20 @@ fun MazePage(root: RootView, route: RouteMaze) {
 
         Column(Modifier.fillMaxSize()) {
             if (!full) {
-                Row(
+                CircleSafeTopBar(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 6.dp, end = 6.dp, top = 23.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    SmallChip(if (maze.done) "通关" else fmtTime(elapsed())) { }
-                    SmallChip(if (hold.noSensor) "无感应" else "倾斜") { }
-                    SmallChip("全屏") { full = true }
-                    SmallChip("重开") {
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 23.dp),
+                    centerY = 34.5.dp,
+                    margin = 6.dp,
+                ) { safeW ->
+                    val dense = safeW < 150.dp
+                    val fs = if (dense) 8.sp else 9.sp
+                    val pad = if (dense) 5.dp else 7.dp
+                    SmallChip(if (maze.done) "通关" else fmtTime(elapsed()), fs, pad) { }
+                    SmallChip(if (hold.noSensor) "无感应" else "倾斜", fs, pad) { }
+                    SmallChip("全屏", fs, pad) { full = true }
+                    SmallChip("重开", fs, pad) {
                         hold.startAt = 0
                         newMaze()
                         Sfx.tap()
@@ -371,10 +376,10 @@ fun MazePage(root: RootView, route: RouteMaze) {
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(
-                        start = if (full) 8.dp else 6.dp,
-                        end = if (full) 8.dp else 6.dp,
-                        top = 2.dp,
-                        bottom = if (full) 4.dp else 34.dp,
+                        start = if (full) 38.dp else 6.dp,
+                        end = if (full) 38.dp else 6.dp,
+                        top = if (full) 30.dp else 2.dp,
+                        bottom = if (full) 36.dp else 38.dp,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -490,7 +495,7 @@ fun MazePage(root: RootView, route: RouteMaze) {
 }
 
 @Composable
-private fun SmallChip(text: String, onClick: () -> Unit) {
+private fun SmallChip(text: String, fs: TextUnit = 9.sp, pad: Dp = 7.dp, onClick: () -> Unit) {
     val glass = glassActive()
     Box(
         Modifier
@@ -502,12 +507,12 @@ private fun SmallChip(text: String, onClick: () -> Unit) {
                 else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 7.dp),
+            .padding(horizontal = pad),
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = text,
-            fontSize = 9.sp,
+            fontSize = fs,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
         )

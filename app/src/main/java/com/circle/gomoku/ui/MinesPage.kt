@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
@@ -41,7 +42,9 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.wear.compose.material3.Dialog
@@ -98,8 +101,7 @@ fun MinesPage(root: RootView, route: RouteMines) {
     var now by remember { mutableStateOf(SystemClock.uptimeMillis()) }
     var full by remember { mutableStateOf(false) }
     var cfgOpen by remember { mutableStateOf(false) }
-    var cfgRows by remember { mutableIntStateOf(8) }
-    var cfgCols by remember { mutableIntStateOf(8) }
+    var cfgSize by remember { mutableIntStateOf(8) }
     var cfgMines by remember { mutableIntStateOf(10) }
     var showResult by remember { mutableStateOf(false) }
     var newRecord by remember { mutableStateOf(false) }
@@ -194,41 +196,43 @@ fun MinesPage(root: RootView, route: RouteMines) {
     ) {
         Column(Modifier.fillMaxSize()) {
             if (!full) {
-                // 状态条：返回 / 剩余雷（点开自定义）/ 计时 / 全屏 / 重开
-                Row(
+                // 状态条：剩余雷（点开二级菜单）/ 计时 / 全屏 / 重开；圆屏按弧宽收窄，两端不被裁
+                CircleSafeTopBar(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(start = 5.dp, end = 5.dp, top = 23.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    BarChip(onClick = {
-                        cfgRows = m.rows
-                        cfgCols = m.cols
+                        .align(Alignment.CenterHorizontally)
+                        .padding(top = 23.dp),
+                    centerY = 34.5.dp,
+                    margin = 6.dp,
+                ) { safeW ->
+                    val dense = safeW < 150.dp
+                    val fs = if (dense) 8.sp else 9.sp
+                    val pad = if (dense) 4.dp else 6.dp
+                    BarChip(pad, onClick = {
+                        cfgSize = max(m.rows, m.cols)
                         cfgMines = m.mines
                         cfgOpen = true
                     }) {
                         Text(
                             text = "雷 ${m.remainMines()}",
-                            fontSize = 9.sp,
+                            fontSize = fs,
                             color = Color(0xFFF2B8B5),
                             maxLines = 1,
                         )
                     }
-                    BarChip(onClick = { }) {
+                    BarChip(pad, onClick = { }) {
                         Text(
                             text = fmtTime(elapsed()),
-                            fontSize = 9.sp,
+                            fontSize = fs,
                             color = if (m.over()) MaterialTheme.colorScheme.onSurfaceVariant
                             else MaterialTheme.colorScheme.onSurface,
                             maxLines = 1,
                         )
                     }
-                    BarChip(onClick = { full = true }) {
-                        Text("全屏", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    BarChip(pad, onClick = { full = true }) {
+                        Text("全屏", fontSize = fs, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    BarChip(onClick = { newGame() }) {
-                        Text("重开", fontSize = 9.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    BarChip(pad, onClick = { newGame() }) {
+                        Text("重开", fontSize = fs, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             }
@@ -239,10 +243,10 @@ fun MinesPage(root: RootView, route: RouteMines) {
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(
-                        start = if (full) 10.dp else 6.dp,
-                        end = if (full) 10.dp else 6.dp,
-                        top = if (full) 8.dp else 2.dp,
-                        bottom = if (full) 4.dp else 36.dp,
+                        start = if (full) 38.dp else 6.dp,
+                        end = if (full) 38.dp else 6.dp,
+                        top = if (full) 30.dp else 2.dp,
+                        bottom = if (full) 36.dp else 36.dp,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -336,21 +340,25 @@ fun MinesPage(root: RootView, route: RouteMines) {
         }
 
         if (cfgOpen) {
-            ConfigDialog(
-                rows = cfgRows,
-                cols = cfgCols,
+            MinesMenu(
+                size = cfgSize,
                 mines = cfgMines,
-                onChange = { r, c, n ->
-                    cfgRows = r
-                    cfgCols = c
+                defaultSize = LEVEL_N[level],
+                defaultMines = LEVEL_M[level],
+                onChange = { s, n ->
+                    cfgSize = s
                     cfgMines = n
+                },
+                onRestore = {
+                    cfgSize = LEVEL_N[level]
+                    cfgMines = LEVEL_M[level]
+                    Sfx.tap()
                 },
                 onCancel = { cfgOpen = false },
                 onStart = {
-                    Settings.mineCustom = !(cfgRows == cfgCols && cfgCols == LEVEL_N[level]
-                        && cfgMines == LEVEL_M[level])
-                    Settings.mineRows = cfgRows
-                    Settings.mineCols = cfgCols
+                    Settings.mineCustom = !(cfgSize == LEVEL_N[level] && cfgMines == LEVEL_M[level])
+                    Settings.mineRows = cfgSize
+                    Settings.mineCols = cfgSize
                     Settings.mineMines = cfgMines
                     Settings.save()
                     cfgOpen = false
@@ -385,7 +393,7 @@ fun MinesPage(root: RootView, route: RouteMines) {
 }
 
 @Composable
-private fun BarChip(onClick: () -> Unit, label: @Composable () -> Unit) {
+private fun BarChip(pad: Dp = 6.dp, onClick: () -> Unit, label: @Composable () -> Unit) {
     val glass = glassActive()
     Box(
         modifier = Modifier
@@ -397,115 +405,105 @@ private fun BarChip(onClick: () -> Unit, label: @Composable () -> Unit) {
                 else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .clickable(onClick = onClick)
-            .padding(horizontal = 6.dp),
+            .padding(horizontal = pad),
         contentAlignment = Alignment.Center,
     ) { label() }
 }
 
 @Composable
-private fun ConfigDialog(
-    rows: Int,
-    cols: Int,
+private fun MinesMenu(
+    size: Int,
     mines: Int,
-    onChange: (Int, Int, Int) -> Unit,
+    defaultSize: Int,
+    defaultMines: Int,
+    onChange: (Int, Int) -> Unit,
+    onRestore: () -> Unit,
     onCancel: () -> Unit,
     onStart: () -> Unit,
 ) {
-    fun maxMines(r: Int, c: Int) = max(1, r * c - 1)
-    fun fix(r: Int, c: Int, n: Int) = Triple(r, c, n.coerceIn(1, maxMines(r, c)))
+    fun maxMines(n: Int) = max(1, n * n - 1)
+    fun fix(n: Int, m: Int): Pair<Int, Int> {
+        val s = n.coerceIn(MIN_DIM, MAX_DIM)
+        return s to m.coerceIn(1, maxMines(s))
+    }
 
+    // 圆屏弹窗不宜铺满：宽度封顶 186dp，配合 30dp 圆角四角正好落在圆内
+    val scrW = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp.dp
+    val menuW = minOf(186.dp, scrW * 0.86f)
     Dialog(visible = true, onDismissRequest = onCancel) {
         Surface(
-            shape = RoundedCornerShape(20.dp),
+            shape = RoundedCornerShape(30.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 4.dp,
             modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .semantics { contentDescription = "自定义盘面" },
+                .width(menuW)
+                .semantics { contentDescription = "扫雷设置" },
         ) {
             Column(
-                Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                Modifier.padding(horizontal = 11.dp, vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    text = "自定义盘面",
-                    style = MaterialTheme.typography.titleSmall,
+                    text = "扫雷设置",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
+                    lineHeight = 15.sp,
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(3.dp))
 
-                StepperRow("列", cols,
+                // 棋盘大小（几乘几）
+                MenuRow("棋盘大小", "${size}×${size}",
                     onMinus = {
-                        val c = (cols - 1).coerceIn(MIN_DIM, MAX_DIM)
-                        onChange(rows, c, mines.coerceIn(1, maxMines(rows, c)))
+                        val (s, m) = fix(size - 1, mines)
+                        onChange(s, m)
                     },
                     onPlus = {
-                        val c = (cols + 1).coerceIn(MIN_DIM, MAX_DIM)
-                        onChange(rows, c, mines.coerceIn(1, maxMines(rows, c)))
+                        val (s, m) = fix(size + 1, mines)
+                        onChange(s, m)
                     })
-                StepperRow("行", rows,
+                // 雷数
+                MenuRow("雷数", mines.toString(),
                     onMinus = {
-                        val r = (rows - 1).coerceIn(MIN_DIM, MAX_DIM)
-                        onChange(r, cols, mines.coerceIn(1, maxMines(r, cols)))
-                    },
-                    onPlus = {
-                        val r = (rows + 1).coerceIn(MIN_DIM, MAX_DIM)
-                        onChange(r, cols, mines.coerceIn(1, maxMines(r, cols)))
-                    })
-                StepperRow("雷", mines,
-                    onMinus = {
-                        val n = (mines - if (mines > 40) 5 else 1).coerceAtLeast(1)
-                        onChange(rows, cols, n)
+                        val step = if (mines > 40) 5 else 1
+                        onChange(size, (mines - step).coerceAtLeast(1))
                     },
                     onPlus = {
                         val step = if (mines >= 40) 5 else 1
-                        onChange(rows, cols, (mines + step).coerceAtMost(maxMines(rows, cols)))
+                        onChange(size, (mines + step).coerceAtMost(maxMines(size)))
                     })
 
-                Spacer(Modifier.height(4.dp))
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                Spacer(Modifier.height(3.dp))
+                // 恢复默认：回到当前难度的标准盘面
+                val glassRestore = glassActive()
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(24.dp)
+                        .clip(RoundedCornerShape(50))
+                        .glassBackground(glassRestore)
+                        .background(
+                            if (glassRestore) Color.Transparent
+                            else MaterialTheme.colorScheme.surfaceContainer,
+                        )
+                        .clickable(onClick = onRestore),
+                    contentAlignment = Alignment.Center,
                 ) {
-                    PRESET.forEach { p ->
-                        val sel = rows == p[0] && cols == p[1] && mines == p[2]
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .height(24.dp)
-                                .clip(RoundedCornerShape(50))
-                                .background(
-                                    if (sel) MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceContainer,
-                                )
-                                .clickable { onChange(p[0], p[1], p[2]) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                "${p[0]}×${p[1]}",
-                                fontSize = 9.sp,
-                                color = if (sel) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.onSurface,
-                                maxLines = 1,
-                            )
-                        }
-                    }
+                    Text(
+                        "恢复默认（${defaultSize}×${defaultSize} · ${defaultMines} 雷）",
+                        fontSize = 9.sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                    )
                 }
-                Spacer(Modifier.height(8.dp))
+
+                Spacer(Modifier.height(5.dp))
                 Row(
                     Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
-                    Button(
-                        onClick = onCancel,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                    ) { Text("取消", fontSize = 11.sp) }
-                    Button(
-                        onClick = onStart,
-                        modifier = Modifier.weight(1f),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 4.dp),
-                    ) { Text("开始", fontSize = 11.sp) }
+                    MenuBtn("取消", false, Modifier.weight(1f), onCancel)
+                    MenuBtn("开始", true, Modifier.weight(1f), onStart)
                 }
             }
         }
@@ -513,7 +511,7 @@ private fun ConfigDialog(
 }
 
 @Composable
-private fun StepperRow(label: String, value: Int, onMinus: () -> Unit, onPlus: () -> Unit) {
+private fun MenuRow(label: String, value: String, onMinus: () -> Unit, onPlus: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -525,19 +523,45 @@ private fun StepperRow(label: String, value: Int, onMinus: () -> Unit, onPlus: (
             label,
             fontSize = 11.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.width(22.dp),
+            maxLines = 1,
+            modifier = Modifier.weight(1f),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             StepBtn("−", onMinus)
             Text(
-                value.toString(),
+                value,
                 fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center,
-                modifier = Modifier.width(30.dp),
+                modifier = Modifier.width(44.dp),
             )
             StepBtn("+", onPlus)
         }
+    }
+}
+
+@Composable
+private fun MenuBtn(text: String, primary: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Box(
+        modifier = modifier
+            .height(25.dp)
+            .clip(RoundedCornerShape(50))
+            .background(
+                if (primary) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainer,
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            fontSize = 10.5.sp,
+            fontWeight = if (primary) FontWeight.Bold else FontWeight.Normal,
+            color = if (primary) MaterialTheme.colorScheme.onPrimaryContainer
+            else MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+        )
     }
 }
 

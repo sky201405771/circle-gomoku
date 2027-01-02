@@ -6,6 +6,9 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -309,7 +314,7 @@ fun LifePage(root: RootView, route: RouteLife) {
         Column(
             Modifier
                 .fillMaxSize()
-                .padding(top = 22.dp, bottom = 4.dp),
+                .padding(top = 22.dp, bottom = 58.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val sub = when (hold.phase) {
@@ -342,6 +347,7 @@ fun LifePage(root: RootView, route: RouteLife) {
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
+                        contentPadding = PaddingValues(bottom = 26.dp),
                     ) {
                         items(talentItems.size, key = { "$it-$stamp" }) { i ->
                             val t = talentItems[i]
@@ -409,40 +415,32 @@ fun LifePage(root: RootView, route: RouteLife) {
                         }
                     }
                     if (stamp < 0) return@Column
-                    BottomRow(
-                        back = { root.onBack() },
-                        midLabel = "重置",
-                        midAuto = false,
-                        nextLabel = "下一步",
-                        onMid = { rollTalents(); Sfx.tap() },
-                        onNext = {
-                            if (hold.picked.isEmpty()) root.toast("至少选一个词条")
-                            else {
-                                hold.phase = PH_POINT
-                                Sfx.tap()
-                                rev++
-                            }
-                        },
-                    )
                 }
 
                 PH_POINT -> {
                     val stamp = rev
                     val cap = if (cheat) 30 else 12
                     val remain = hold.points - spent(hold)
-                    Column(
+                    BoxWithConstraints(
                         Modifier
                             .weight(1f)
                             .fillMaxWidth()
                             .padding(horizontal = 8.dp, vertical = 2.dp),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
+                        // 行高按可用高度算：正常表五行整屏放下，小表放不下时可上下滑
+                        val rowH = ((maxHeight - 12.dp) / 5).coerceIn(20.dp, 26.dp)
+                        Column(
+                            Modifier
+                                .fillMaxSize()
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
                         val glassRow = glassActive()
                         for (i in 0 until 5) {
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .height(28.dp)
+                                    .height(rowH)
                                     .clip(RoundedCornerShape(50))
                                     .glassBackground(glassRow)
                                     .background(
@@ -504,23 +502,9 @@ fun LifePage(root: RootView, route: RouteLife) {
                                 }
                             }
                         }
+                        }
                     }
                     if (stamp < 0) return@Column
-                    BottomRow(
-                        back = {
-                            hold.phase = PH_TALENT
-                            rev++
-                        },
-                        midLabel = "重置",
-                        midAuto = false,
-                        nextLabel = "开始人生",
-                        onMid = {
-                            for (i in 0 until 5) hold.a[i] = 1
-                            Sfx.tap()
-                            rev++
-                        },
-                        onNext = { beginLife() },
-                    )
                 }
 
                 else -> {
@@ -549,11 +533,13 @@ fun LifePage(root: RootView, route: RouteLife) {
                                 Text(
                                     ATTR[i],
                                     fontSize = 7.5.sp,
+                                    lineHeight = 8.sp,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
                                     hold.a[i].toString(),
                                     fontSize = 11.sp,
+                                    lineHeight = 12.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.onSurface,
                                 )
@@ -585,34 +571,82 @@ fun LifePage(root: RootView, route: RouteLife) {
                         }
                     }
                     if (stamp < 0) return@Column
-                    BottomRow(
-                        back = { saveLive(); root.onBack() },
-                        midLabel = if (auto) "暂停" else "自动",
-                        midAuto = auto,
-                        nextLabel = if (hold.alive) "继续" else "再来",
-                        onMid = {
-                            auto = !auto
-                            rev++
-                        },
-                        onNext = {
-                            if (hold.alive) nextYear() else {
-                                auto = false
-                                rollTalents()
-                            }
-                        },
-                        extraLabel = "重开",
-                        onExtra = {
-                            auto = false
-                            rollTalents()
-                        },
-                    )
                 }
             }
         }
-        LazyScrollBar(listState) { idx ->
-            scope.launch { listState.scrollToItem(idx) }
+
+        // 底部控制沿圆弧摆，圆屏边角不裁切（与 2048 / 台球同一套布局）
+        val nCtrl = if (hold.phase == PH_LIFE) 4 else 3
+        BottomArcBar(
+            count = nCtrl,
+            modifier = Modifier.fillMaxSize(),
+            inset = 26.dp,
+            spreadDeg = if (nCtrl == 4) 46f else 36f,
+        ) { i ->
+            when (hold.phase) {
+                PH_TALENT -> when (i) {
+                    0 -> ArcBack { root.onBack() }
+                    1 -> LifeBtn("重置", false, Modifier.width(40.dp)) { rollTalents(); Sfx.tap() }
+                    else -> LifeBtn("下一步", true, Modifier.width(46.dp)) {
+                        if (hold.picked.isEmpty()) root.toast("至少选一个词条")
+                        else {
+                            hold.phase = PH_POINT
+                            Sfx.tap()
+                            rev++
+                        }
+                    }
+                }
+                PH_POINT -> when (i) {
+                    0 -> ArcBack { hold.phase = PH_TALENT; rev++ }
+                    1 -> LifeBtn("重置", false, Modifier.width(40.dp)) {
+                        for (k in 0 until 5) hold.a[k] = 1
+                        Sfx.tap()
+                        rev++
+                    }
+                    else -> LifeBtn("开始", true, Modifier.width(44.dp)) { beginLife() }
+                }
+                else -> when (i) {
+                    0 -> ArcBack { saveLive(); root.onBack() }
+                    1 -> LifeBtn(if (auto) "暂停" else "自动", auto, Modifier.width(40.dp)) {
+                        auto = !auto
+                        rev++
+                    }
+                    2 -> LifeBtn(if (hold.alive) "继续" else "再来", true, Modifier.width(40.dp)) {
+                        if (hold.alive) nextYear() else {
+                            auto = false
+                            rollTalents()
+                        }
+                    }
+                    else -> LifeBtn("重开", false, Modifier.width(40.dp)) {
+                        auto = false
+                        rollTalents()
+                    }
+                }
+            }
+        }
+
+        // 只有列表阶段挂滚动条：点数页没有列表，残留的滚动条会盖住右侧「+」按钮
+        if (hold.phase != PH_POINT) {
+            LazyScrollBar(listState) { idx ->
+                scope.launch { listState.scrollToItem(idx) }
+            }
         }
         PageClock(modifier = Modifier.align(Alignment.TopCenter))
+    }
+}
+
+@Composable
+private fun ArcBack(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .size(26.dp)
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .clickable(onClick = onClick)
+            .semantics { contentDescription = "返回" },
+        contentAlignment = Alignment.Center,
+    ) {
+        LegacyGlyph(T.Icons.BACK, MaterialTheme.colorScheme.onSurface, Modifier.size(12.dp))
     }
 }
 
@@ -623,47 +657,12 @@ private fun spent(h: LifeHold): Int {
 }
 
 @Composable
-private fun BottomRow(
-    back: () -> Unit,
-    midLabel: String,
-    midAuto: Boolean,
-    nextLabel: String,
-    onMid: () -> Unit,
-    onNext: () -> Unit,
-    extraLabel: String? = null,
-    onExtra: (() -> Unit)? = null,
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 4.dp, end = 4.dp, top = 2.dp, bottom = 1.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            Modifier
-                .size(27.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                .clickable(onClick = back),
-            contentAlignment = Alignment.Center,
-        ) {
-            LegacyGlyph(T.Icons.BACK, MaterialTheme.colorScheme.onSurface, Modifier.size(12.dp))
-        }
-        LifeBtn(midLabel, midAuto, Modifier.weight(1f), onMid)
-        LifeBtn(nextLabel, true, Modifier.weight(1f), onNext)
-        if (extraLabel != null && onExtra != null) {
-            LifeBtn(extraLabel, false, Modifier.weight(1f), onExtra)
-        }
-    }
-}
-
-@Composable
 private fun LifeBtn(text: String, accent: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val glass = glassActive(accent)
     Box(
         modifier = modifier
             .height(27.dp)
+            .padding(horizontal = 1.dp)
             .clip(RoundedCornerShape(50))
             .glassBackground(glass)
             .background(

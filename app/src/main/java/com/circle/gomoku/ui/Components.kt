@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -48,6 +49,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -662,4 +664,35 @@ fun circleHalfWidth(widthPx: Float, heightPx: Float, yPx: Float, marginPx: Float
     val dy = abs(yPx - heightPx / 2f)
     if (dy >= r) return 0f
     return max(0f, sqrt(r * r - dy * dy) - marginPx)
+}
+
+/**
+ * 顶部状态条：圆屏按这一行的实际高度算出可用弦宽并居中收窄，
+ * 左右两端的胶囊不会被弧边裁掉；平面屏照常铺满。
+ * [centerY] 是状态条中心距屏幕顶部的距离（与调用处 padding 保持对齐）。
+ */
+@Composable
+fun CircleSafeTopBar(
+    modifier: Modifier = Modifier,
+    centerY: Dp = 34.dp,
+    margin: Dp = 7.dp,
+    horizontalArrangement: Arrangement.Horizontal = Arrangement.SpaceEvenly,
+    content: @Composable RowScope.(safeWidth: Dp) -> Unit,
+) {
+    val round = isRoundScreen()
+    val cfg = LocalConfiguration.current
+    val density = LocalDensity.current
+    val wPx = with(density) { cfg.screenWidthDp.dp.toPx() }
+    val hPx = with(density) { cfg.screenHeightDp.dp.toPx() }
+    val yPx = with(density) { centerY.toPx() }
+    val mPx = with(density) { margin.toPx() }
+    val safeW = if (round) circleHalfWidth(wPx, hPx, yPx, mPx) * 2f else wPx
+    val safeDp = with(density) { safeW.toDp() }
+    Row(
+        modifier = modifier.width(safeDp),
+        horizontalArrangement = horizontalArrangement,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        content(safeDp)
+    }
 }
